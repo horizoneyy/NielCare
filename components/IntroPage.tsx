@@ -4,6 +4,10 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import Lenis from "lenis";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+import SplitType from "split-type";
 import {
   ArrowRight,
   Phone,
@@ -18,6 +22,10 @@ import {
   X,
 } from "lucide-react";
 
+if (typeof window !== "undefined") {
+  gsap.registerPlugin(ScrollTrigger);
+}
+
 function InstagramIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -31,90 +39,268 @@ function InstagramIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
 export default function IntroPage() {
   const router = useRouter();
   const supabase = createClient();
-  const videoRef = useRef<HTMLVideoElement>(null);
+
+  // Root container ref for GSAP scope
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Lenis instance ref
+  const lenisRef = useRef<Lenis | null>(null);
+
+  // DOM refs for GSAP + Split-Type animations
+  const videoElementRef = useRef<HTMLVideoElement>(null);
+  const heroLine1Ref = useRef<HTMLHeadingElement>(null);
+  const heroLine2Ref = useRef<HTMLHeadingElement>(null);
+  const heroDescRef = useRef<HTMLParagraphElement>(null);
+  const heroCtaRef = useRef<HTMLDivElement>(null);
+  const heroVideoRef = useRef<HTMLDivElement>(null);
+
+  const aboutTitleRef = useRef<HTMLHeadingElement>(null);
+  const aboutQuoteRef = useRef<HTMLHeadingElement>(null);
+
+  const servicesTitleRef = useRef<HTMLHeadingElement>(null);
+  const bookTitleRef = useRef<HTMLHeadingElement>(null);
+  const bookCardRef = useRef<HTMLDivElement>(null);
 
   // Active section indicator state
   const [activeSection, setActiveSection] = useState<string>("home");
 
+  // Mobile menu state
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  // Form Booking Online State (Pasien Baru vs Pasien Lama)
+  const [patientTab, setPatientTab] = useState<"new" | "existing">("new");
+  const [fullName, setFullName] = useState("");
+  const [dateOfBirth, setDateOfBirth] = useState("");
+  const [gender, setGender] = useState<"male" | "female">("male");
+  const [newPhone, setNewPhone] = useState("");
+  const [existingPhone, setExistingPhone] = useState("");
+  const [formLoading, setFormLoading] = useState(false);
+  const [formError, setFormError] = useState("");
+  const [formSuccess, setFormSuccess] = useState("");
+
   // Autoplay video secara eksplisit pada DOM element
   useEffect(() => {
-    if (videoRef.current) {
-      videoRef.current.defaultMuted = true;
-      videoRef.current.muted = true;
-      videoRef.current.play().catch(() => {});
+    if (videoElementRef.current) {
+      videoElementRef.current.defaultMuted = true;
+      videoElementRef.current.muted = true;
+      videoElementRef.current.play().catch(() => {});
     }
   }, []);
 
-  // ─── TYPEWRITER EFFECT: HERO HEADLINE ("Your Smile, Our Priority") ───
-  const [heroTyped1, setHeroTyped1] = useState("");
-  const [heroTyped2, setHeroTyped2] = useState("");
-  const [heroStep, setHeroStep] = useState<"line1" | "line2" | "done">("line1");
-
+  // ─── 1. LENIS SMOOTH SCROLLING & GSAP + SPLIT-TYPE INTEGRATION ───────────
   useEffect(() => {
-    const text1 = "Your Smile,";
-    const text2 = "Our Priority";
-    let i1 = 0;
-    let i2 = 0;
+    // Inisialisasi Lenis Smooth Scrolling (khusus Landing Page)
+    const lenis = new Lenis({
+      duration: 1.2,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      orientation: "vertical",
+      gestureOrientation: "vertical",
+      smoothWheel: true,
+      touchMultiplier: 1.5,
+    });
+    lenisRef.current = lenis;
 
-    const timer1 = setInterval(() => {
-      i1++;
-      setHeroTyped1(text1.slice(0, i1));
-      if (i1 >= text1.length) {
-        clearInterval(timer1);
-        setTimeout(() => {
-          setHeroStep("line2");
-          const timer2 = setInterval(() => {
-            i2++;
-            setHeroTyped2(text2.slice(0, i2));
-            if (i2 >= text2.length) {
-              clearInterval(timer2);
-              setHeroStep("done");
+    // Sinkronisasi Lenis dengan GSAP ScrollTrigger
+    lenis.on("scroll", ScrollTrigger.update);
+
+    const updateTicker = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+
+    gsap.ticker.add(updateTicker);
+    gsap.ticker.lagSmoothing(0);
+
+    // Kumpulan instance SplitType untuk lifecycle cleanup
+    const splits: SplitType[] = [];
+
+    // GSAP Context untuk isolasi animasi & safe unmounting
+    const ctx = gsap.context(() => {
+      // ─── HERO KINETIC TYPOGRAPHY DENGAN SPLIT-TYPE ───
+      if (heroLine1Ref.current && heroLine2Ref.current) {
+        const split1 = new SplitType(heroLine1Ref.current, { types: "chars,words" });
+        const spanEls = heroLine2Ref.current.querySelectorAll("span");
+        const split2 = new SplitType(spanEls.length > 0 ? spanEls : heroLine2Ref.current, {
+          types: "chars,words",
+        });
+        splits.push(split1, split2);
+
+        const heroTl = gsap.timeline({ defaults: { ease: "power4.out" } });
+
+        heroTl
+          .fromTo(
+            split1.chars,
+            { opacity: 0, y: 48, rotateX: -65, filter: "blur(10px)" },
+            {
+              opacity: 1,
+              y: 0,
+              rotateX: 0,
+              filter: "blur(0px)",
+              duration: 0.85,
+              stagger: 0.03,
             }
-          }, 50);
-        }, 160);
+          )
+          .fromTo(
+            split2.chars,
+            { opacity: 0, y: 48, rotateX: -65, filter: "blur(10px)" },
+            {
+              opacity: 1,
+              y: 0,
+              rotateX: 0,
+              filter: "blur(0px)",
+              duration: 0.85,
+              stagger: 0.03,
+            },
+            "-=0.55"
+          )
+          .fromTo(
+            heroDescRef.current,
+            { opacity: 0, y: 22 },
+            { opacity: 1, y: 0, duration: 0.7, ease: "power2.out" },
+            "-=0.4"
+          )
+          .fromTo(
+            heroCtaRef.current,
+            { opacity: 0, y: 18 },
+            { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
+            "-=0.45"
+          )
+          .fromTo(
+            heroVideoRef.current,
+            { opacity: 0, scale: 0.92, y: 30 },
+            { opacity: 1, scale: 1, y: 0, duration: 1.1, ease: "power3.out" },
+            "-=0.7"
+          );
       }
-    }, 50);
 
-    return () => clearInterval(timer1);
+      // ─── SECTION HEADERS SPLIT-TYPE REVEALS ───
+      const headerElements = [aboutTitleRef.current, servicesTitleRef.current, bookTitleRef.current];
+      headerElements.forEach((headingEl) => {
+        if (!headingEl) return;
+        const splitHeader = new SplitType(headingEl, { types: "chars,words" });
+        splits.push(splitHeader);
+
+        gsap.fromTo(
+          splitHeader.chars,
+          { opacity: 0, y: 32, filter: "blur(6px)" },
+          {
+            opacity: 1,
+            y: 0,
+            filter: "blur(0px)",
+            duration: 0.75,
+            stagger: 0.022,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: headingEl,
+              start: "top 88%",
+              toggleActions: "play none none none",
+            },
+          }
+        );
+      });
+
+      // ─── ABOUT MISSION QUOTE WORDS STAGGER REVEAL ───
+      if (aboutQuoteRef.current) {
+        const splitQuote = new SplitType(aboutQuoteRef.current, { types: "words" });
+        splits.push(splitQuote);
+
+        gsap.fromTo(
+          splitQuote.words,
+          { opacity: 0.15, y: 14, filter: "blur(4px)" },
+          {
+            opacity: 1,
+            y: 0,
+            filter: "blur(0px)",
+            duration: 0.5,
+            stagger: 0.025,
+            ease: "power2.out",
+            scrollTrigger: {
+              trigger: aboutQuoteRef.current,
+              start: "top 82%",
+              toggleActions: "play none none none",
+            },
+          }
+        );
+      }
+
+      // ─── ABOUT SYSTEM FEATURE CARDS STAGGER (01, 02, 03) ───
+      gsap.fromTo(
+        ".about-feature-item",
+        { opacity: 0, y: 35 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.65,
+          stagger: 0.14,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: ".about-feature-item",
+            start: "top 85%",
+            toggleActions: "play none none none",
+          },
+        }
+      );
+
+      // ─── OUR SERVICES CARDS STAGGER (6 items) ───
+      gsap.fromTo(
+        ".service-card-item",
+        { opacity: 0, y: 40, scale: 0.97 },
+        {
+          opacity: 1,
+          y: 0,
+          scale: 1,
+          duration: 0.6,
+          stagger: 0.08,
+          ease: "power3.out",
+          scrollTrigger: {
+            trigger: "#services",
+            start: "top 78%",
+            toggleActions: "play none none none",
+          },
+        }
+      );
+
+      // ─── BOOK ONLINE CARD SMOOTH ENTRANCE ───
+      if (bookCardRef.current) {
+        gsap.fromTo(
+          bookCardRef.current,
+          { opacity: 0, y: 40, scale: 0.98 },
+          {
+            opacity: 1,
+            y: 0,
+            scale: 1,
+            duration: 0.8,
+            ease: "power3.out",
+            scrollTrigger: {
+              trigger: bookCardRef.current,
+              start: "top 85%",
+              toggleActions: "play none none none",
+            },
+          }
+        );
+      }
+    }, containerRef);
+
+    // Refresh ScrollTrigger setelah kalkulasi layout siap
+    const refreshTimer = setTimeout(() => {
+      ScrollTrigger.refresh();
+    }, 250);
+
+    // Cleanup saat unmount: bersihkan listener, ticker, GSAP tweens, & Lenis
+    return () => {
+      clearTimeout(refreshTimer);
+      ctx.revert();
+      splits.forEach((s) => {
+        try {
+          s.revert();
+        } catch {}
+      });
+      gsap.ticker.remove(updateTicker);
+      lenis.destroy();
+      lenisRef.current = null;
+    };
   }, []);
 
-  // ─── TYPEWRITER EFFECT: ABOUT MISSION QUOTE ───
-  const fullQuoteText =
-    "Help you achieve the best dental care easily, quickly, and professionally for a lifetime of healthy, confident smiles.";
-  const quoteCardRef = useRef<HTMLDivElement>(null);
-  const [quoteChars, setQuoteChars] = useState(0);
-  const [isTypingQuote, setIsTypingQuote] = useState(false);
-  const [quoteStarted, setQuoteStarted] = useState(false);
-
-  useEffect(() => {
-    if (!quoteCardRef.current) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting && !quoteStarted) {
-            setQuoteStarted(true);
-            setIsTypingQuote(true);
-            let current = 0;
-            const total = fullQuoteText.length;
-            const timer = setInterval(() => {
-              current++;
-              setQuoteChars(current);
-              if (current >= total) {
-                clearInterval(timer);
-                setIsTypingQuote(false);
-              }
-            }, 18);
-          }
-        });
-      },
-      { threshold: 0.15 }
-    );
-
-    observer.observe(quoteCardRef.current);
-    return () => observer.disconnect();
-  }, [quoteStarted]);
-
-  // Scroll spy to update active indicator
+  // ─── 2. SCROLL SPY TO UPDATE ACTIVE NAVBAR INDICATOR ─────────────────────
   useEffect(() => {
     const handleScroll = () => {
       const sections = ["home", "about", "services", "book-online"];
@@ -137,95 +323,24 @@ export default function IntroPage() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Smooth dynamic scroll handler (durasi proporsional jarak perpindahan)
+  // ─── 3. SMOOTH SCROLL VIA LENIS (FALLBACK NATIVE JIKA NON-AKTIF) ──────────
   const scrollToSection = (id: string) => {
-    const element = document.getElementById(id);
-    if (!element) return;
     setMobileMenuOpen(false);
-
-    const navHeight = 85;
-    const elementPosition = element.getBoundingClientRect().top + window.scrollY;
-    const targetPosition = Math.max(0, elementPosition - navHeight);
-    const startPosition = window.scrollY;
-    const distance = targetPosition - startPosition;
-
-    // Kecepatan dinamis proporsional jarak antar seksi (cepat & mulus tanpa teleport)
-    const duration = Math.min(650, Math.max(280, Math.abs(distance) * 0.32));
-    let startTime: number | null = null;
-
-    const easeInOutCubic = (t: number) => {
-      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-    };
-
-    const animation = (currentTime: number) => {
-      if (startTime === null) startTime = currentTime;
-      const timeElapsed = currentTime - startTime;
-      const progress = Math.min(timeElapsed / duration, 1);
-      const ease = easeInOutCubic(progress);
-
-      window.scrollTo(0, startPosition + distance * ease);
-
-      if (timeElapsed < duration) {
-        requestAnimationFrame(animation);
-      } else {
-        setActiveSection(id);
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(`#${id}`, {
+        offset: -85,
+        duration: 1.2,
+      });
+    } else {
+      const element = document.getElementById(id);
+      if (element) {
+        const top = element.getBoundingClientRect().top + window.scrollY - 85;
+        window.scrollTo({ top, behavior: "smooth" });
       }
-    };
-
-    requestAnimationFrame(animation);
+    }
   };
 
-  // Mobile menu state
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-
-  // Form Booking Online State (Pasien Baru vs Pasien Lama)
-  const [patientTab, setPatientTab] = useState<"new" | "existing">("new");
-  const [fullName, setFullName] = useState("");
-  const [dateOfBirth, setDateOfBirth] = useState("");
-  const [gender, setGender] = useState<"male" | "female">("male");
-  const [newPhone, setNewPhone] = useState("");
-  const [existingPhone, setExistingPhone] = useState("");
-  const [formLoading, setFormLoading] = useState(false);
-  const [formError, setFormError] = useState("");
-  const [formSuccess, setFormSuccess] = useState("");
-
-  // Scroll reveal observer: dua arah (scrolling atas ke bawah & bawah ke atas tetap ada efek blur-to-clear)
-  useEffect(() => {
-    const observer = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("is-visible");
-          } else {
-            // Reset status saat elemen keluar viewport (baik lewat atas saat scroll ke bawah,
-            // maupun lewat bawah saat scroll ke atas), sehingga saat di-scroll kembali
-            // efek motion blur muncul kembali secara mulus di kedua arah.
-            entry.target.classList.remove("is-visible");
-          }
-        });
-      },
-      {
-        threshold: 0.08,
-        rootMargin: "0px 0px -40px 0px",
-      }
-    );
-
-    const revealElements = document.querySelectorAll(".reveal-blur");
-    revealElements.forEach((el) => {
-      // Inisialisasi awal: jika elemen sudah ada di dalam viewport saat load, langsung aktifkan
-      const rect = el.getBoundingClientRect();
-      if (rect.top < window.innerHeight && rect.bottom > 0) {
-        el.classList.add("is-visible");
-      }
-      observer.observe(el);
-    });
-
-    return () => {
-      revealElements.forEach((el) => observer.unobserve(el));
-    };
-  }, []);
-
-  // ─── 1. SUBMIT PASIEN BARU ───────────────────────────────────────────────
+  // ─── 4. SUBMIT PASIEN BARU ───────────────────────────────────────────────
   const handleSubmitNewPatient = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
@@ -284,7 +399,7 @@ export default function IntroPage() {
     }
   };
 
-  // ─── 2. SUBMIT RETURNING PATIENT ──────────────────────────────────────────
+  // ─── 5. SUBMIT RETURNING PATIENT ──────────────────────────────────────────
   const handleSubmitExistingPatient = async (e: React.FormEvent) => {
     e.preventDefault();
     setFormError("");
@@ -336,13 +451,16 @@ export default function IntroPage() {
   };
 
   return (
-    <div className="min-h-screen bg-white text-slate-900 font-sans selection:bg-emerald-100 selection:text-emerald-900">
+    <div
+      ref={containerRef}
+      className="min-h-screen bg-white text-slate-900 font-sans selection:bg-emerald-100 selection:text-emerald-900"
+    >
       {/* ═══════════════════════════════════════════════════════════════════ */}
       {/* 1. FLOATING GLASSMORPHISM NAVBAR DENGAN INDIKATOR AKTIF              */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
       <header className="sticky top-4 z-50 px-4 sm:px-8 max-w-7xl mx-auto">
         <nav className="bg-white/70 backdrop-blur-xl border border-white/60 shadow-lg shadow-emerald-950/5 rounded-full px-6 py-3 flex items-center justify-between transition-all">
-          {/* Brand Logo Bersih Tanpa Ikon Gigi */}
+          {/* Brand Logo */}
           <button
             type="button"
             onClick={() => scrollToSection("home")}
@@ -353,7 +471,7 @@ export default function IntroPage() {
             </span>
           </button>
 
-          {/* Center Links (Desktop) - Bersih Tanpa Background Kotak Pembungkus */}
+          {/* Center Links (Desktop) */}
           <div className="hidden md:flex items-center gap-7 text-xs font-semibold">
             {[
               { id: "home", label: "Home" },
@@ -392,7 +510,7 @@ export default function IntroPage() {
           {/* Mobile Menu Trigger */}
           <button
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="md:hidden p-2 rounded-full hover:bg-slate-100 text-slate-700"
+            className="md:hidden p-2 rounded-full hover:bg-slate-100 text-slate-700 cursor-pointer"
             aria-label="Toggle Menu"
           >
             {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -412,7 +530,7 @@ export default function IntroPage() {
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className={`w-full text-left block px-3 py-2 text-sm font-semibold rounded-xl transition-colors ${
+                className={`w-full text-left block px-3 py-2 text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
                   activeSection === item.id
                     ? "text-emerald-700 bg-emerald-50/70 font-bold"
                     : "text-slate-700 hover:text-emerald-700"
@@ -434,7 +552,7 @@ export default function IntroPage() {
       </header>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {/* 2. HERO SECTION (HOME - VIDEO BARU MURNI TANPA LINGKARAN AURA)      */}
+      {/* 2. HERO SECTION (HOME - GSAP + SPLIT-TYPE TEXT & 3D DENTAL VIDEO)    */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
       <section
         id="home"
@@ -442,42 +560,32 @@ export default function IntroPage() {
       >
         <div className="min-h-[calc(100vh-5rem)] flex items-center py-8 md:py-12 px-4 sm:px-8 max-w-7xl mx-auto">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center w-full">
-            {/* Left Text Content with Typewriter Headline */}
-            <div className="lg:col-span-5 space-y-6 z-10 animate-fade-in">
+            {/* Left Text Content with GSAP + Split-Type Headline */}
+            <div className="lg:col-span-5 space-y-6 z-10">
               <div className="space-y-1 min-h-[120px] sm:min-h-[160px] md:min-h-[190px] flex flex-col justify-center">
-                <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-slate-900 leading-[1.05]">
-                  {heroTyped1}
-                  {heroStep === "line1" && (
-                    <span className="inline-block w-[3px] sm:w-[4px] h-[0.85em] bg-emerald-600 ml-1.5 animate-pulse align-middle" />
-                  )}
+                <h1
+                  ref={heroLine1Ref}
+                  className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-slate-900 leading-[1.05]"
+                >
+                  Your Smile,
                 </h1>
-                <h1 className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-[1.05]">
-                  {heroTyped2.length > 0 && (
-                    <>
-                      <span className="text-emerald-600">
-                        {heroTyped2.slice(0, Math.min(heroTyped2.length, 3))}
-                      </span>
-                      {heroTyped2.length > 3 && (
-                        <>
-                          {" "}
-                          <span className="text-slate-900">
-                            {heroTyped2.slice(4)}
-                          </span>
-                        </>
-                      )}
-                    </>
-                  )}
-                  {heroStep === "line2" && (
-                    <span className="inline-block w-[3px] sm:w-[4px] h-[0.85em] bg-emerald-600 ml-1.5 animate-pulse align-middle" />
-                  )}
+                <h1
+                  ref={heroLine2Ref}
+                  className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight leading-[1.05]"
+                >
+                  <span className="text-emerald-600">Our</span>{" "}
+                  <span className="text-slate-900">Priority</span>
                 </h1>
               </div>
 
-              <p className="text-base sm:text-lg text-slate-600 max-w-md leading-relaxed font-normal">
+              <p
+                ref={heroDescRef}
+                className="text-base sm:text-lg text-slate-600 max-w-md leading-relaxed font-normal"
+              >
                 Welcome to NielCare. Get the best dental care easily, quickly, and professionally.
               </p>
 
-              <div className="pt-2 flex items-center gap-4">
+              <div ref={heroCtaRef} className="pt-2 flex items-center gap-4">
                 <button
                   type="button"
                   onClick={() => scrollToSection("book-online")}
@@ -496,9 +604,12 @@ export default function IntroPage() {
               </div>
             </div>
 
-            {/* Right Visual: Seamless 3D Floating Tooth (Menyatu murni dengan detail kontur gigi yang tajam & jelas) */}
-            <div className="lg:col-span-7 relative flex items-center justify-center lg:justify-end animate-fade-in select-none">
-              {/* Soft ambient contrast glow di belakang gigi agar siluet putih terlihat jelas */}
+            {/* Right Visual: Seamless 3D Floating Tooth */}
+            <div
+              ref={heroVideoRef}
+              className="lg:col-span-7 relative flex items-center justify-center lg:justify-end select-none"
+            >
+              {/* Soft ambient contrast glow di belakang video gigi */}
               <div
                 aria-hidden="true"
                 className="absolute inset-0 max-w-xl mx-auto rounded-full bg-radial from-emerald-100/35 via-teal-50/15 to-transparent blur-3xl pointer-events-none scale-110"
@@ -514,7 +625,7 @@ export default function IntroPage() {
                 }}
               >
                 <video
-                  ref={videoRef}
+                  ref={videoElementRef}
                   autoPlay
                   loop
                   muted
@@ -542,39 +653,29 @@ export default function IntroPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {/* 3. ABOUT SECTION                                                    */}
+      {/* 3. ABOUT SECTION (MISSION QUOTE & SYSTEM CARDS)                     */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
       <section id="about" className="w-full bg-[#f8fafc] border-b border-slate-200/90 py-20 md:py-28">
         <div className="px-4 sm:px-8 max-w-7xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-10 reveal-blur">
+          <h2
+            ref={aboutTitleRef}
+            className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-10"
+          >
             About
           </h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
-            {/* Left Card: Mission Quote by Andi Daniel with Typewriter Effect */}
-            <div
-              ref={quoteCardRef}
-              className="lg:col-span-6 bg-white border border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col justify-between shadow-xs reveal-blur reveal-delay-1"
-            >
+            {/* Left Card: Mission Quote by Andi Daniel with Split-Type Words Reveal */}
+            <div className="lg:col-span-6 bg-white border border-slate-200 rounded-3xl p-8 sm:p-12 flex flex-col justify-between shadow-xs">
               <div className="space-y-6">
-                <h3 className="text-2xl sm:text-3xl md:text-4xl font-semibold text-slate-900 leading-snug tracking-tight min-h-[140px] sm:min-h-[160px]">
-                  {quoteStarted ? (
-                    <>
-                      <span>{fullQuoteText.slice(0, Math.min(quoteChars, 91))}</span>
-                      {quoteChars > 91 && (
-                        <span className="text-emerald-600 font-bold">
-                          {fullQuoteText.slice(91, quoteChars)}
-                        </span>
-                      )}
-                      {isTypingQuote && (
-                        <span className="inline-block w-[2.5px] sm:w-[3px] h-[0.85em] bg-emerald-600 ml-1 animate-pulse align-middle" />
-                      )}
-                    </>
-                  ) : (
-                    <span className="opacity-0">
-                      Help you achieve the best dental care easily, quickly, and professionally for a lifetime of healthy, confident smiles.
-                    </span>
-                  )}
+                <h3
+                  ref={aboutQuoteRef}
+                  className="text-2xl sm:text-3xl md:text-4xl font-semibold text-slate-900 leading-snug tracking-tight min-h-[140px] sm:min-h-[160px]"
+                >
+                  Help you achieve the best dental care easily, quickly, and professionally for a{" "}
+                  <span className="text-emerald-600 font-bold">
+                    lifetime of healthy, confident smiles.
+                  </span>
                 </h3>
               </div>
 
@@ -594,7 +695,7 @@ export default function IntroPage() {
                 </p>
 
                 <div className="space-y-3.5 pt-1">
-                  <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100 reveal-blur reveal-delay-1">
+                  <div className="about-feature-item flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 text-xs font-bold">
                       01
                     </div>
@@ -606,7 +707,7 @@ export default function IntroPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100 reveal-blur reveal-delay-3">
+                  <div className="about-feature-item flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 text-xs font-bold">
                       02
                     </div>
@@ -618,7 +719,7 @@ export default function IntroPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100 reveal-blur reveal-delay-5">
+                  <div className="about-feature-item flex items-start gap-3.5 p-3.5 rounded-2xl bg-slate-50 border border-slate-100">
                     <div className="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0 text-xs font-bold">
                       03
                     </div>
@@ -637,11 +738,14 @@ export default function IntroPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {/* 4. OUR SERVICE SECTION                                              */}
+      {/* 4. OUR SERVICE SECTION (7 LAYANAN RESMI DENGAN STAGGER MOTION)       */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
       <section id="services" className="w-full bg-[#f0fdf4]/50 border-b border-emerald-100 py-20 md:py-28">
         <div className="px-4 sm:px-8 max-w-7xl mx-auto">
-          <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-10 reveal-blur">
+          <h2
+            ref={servicesTitleRef}
+            className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight text-slate-900 mb-10"
+          >
             Our Services
           </h2>
 
@@ -652,42 +756,36 @@ export default function IntroPage() {
                 id: "Orthodontist",
                 title: "Orthodontics",
                 desc: "Conventional braces and clear transparent dental aligners.",
-                delay: "reveal-delay-1",
               },
               {
                 id: "Periodontist",
                 title: "Periodontics",
                 desc: "Gum health care, gingivitis treatment, and deep scaling tartar cleaning.",
-                delay: "reveal-delay-2",
               },
               {
                 id: "Endodontist",
                 title: "Endodontics",
                 desc: "Root canal therapy, deep cavity pulp care, and tooth conservation.",
-                delay: "reveal-delay-3",
               },
               {
                 id: "Prosthodontist",
                 title: "Prosthodontics",
                 desc: "Removable & permanent dentures, crowns, bridges, and restorations.",
-                delay: "reveal-delay-4",
               },
               {
                 id: "Oral Surgeon",
                 title: "Oral Surgery",
                 desc: "Wisdom tooth extraction (odontectomy), permanent titanium dental implants, and minor oral surgery.",
-                delay: "reveal-delay-5",
               },
               {
                 id: "Pediatric Dentist",
                 title: "Pediatric Dentistry",
                 desc: "Specialized dental care for infants and children with a friendly, trauma-free approach.",
-                delay: "reveal-delay-6",
               },
             ].map((item, idx) => (
               <div
                 key={idx}
-                className={`bg-white border border-emerald-200/80 rounded-3xl p-6 sm:p-7 text-left shadow-2xs hover:shadow-xs transition-shadow reveal-blur ${item.delay}`}
+                className="service-card-item bg-white border border-emerald-200/80 rounded-3xl p-6 sm:p-7 text-left shadow-2xs hover:shadow-md hover:-translate-y-1 transition-all duration-300"
               >
                 <h4 className="font-bold text-lg text-slate-800">
                   {item.title}
@@ -702,14 +800,20 @@ export default function IntroPage() {
       </section>
 
       {/* ═══════════════════════════════════════════════════════════════════ */}
-      {/* 5. BOOK ONLINE NOW SECTION (HAPUS TITIK HIJAU PADA FORMULIR)       */}
+      {/* 5. BOOK ONLINE NOW SECTION (FORMULIR TRANSAKSI PASIEN CEPAT)        */}
       {/* ═══════════════════════════════════════════════════════════════════ */}
       <section id="book-online" className="w-full bg-[#f8fafc] border-b border-slate-200 py-20 md:py-28">
         <div className="px-4 sm:px-8 max-w-7xl mx-auto">
-          <div className="max-w-xl mx-auto bg-white border border-emerald-200/90 rounded-3xl p-6 sm:p-10 shadow-lg reveal-blur">
+          <div
+            ref={bookCardRef}
+            className="max-w-xl mx-auto bg-white border border-emerald-200/90 rounded-3xl p-6 sm:p-10 shadow-lg"
+          >
             {/* Form Header */}
             <div className="text-center mb-6">
-              <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900">
+              <h2
+                ref={bookTitleRef}
+                className="text-3xl sm:text-4xl font-bold tracking-tight text-slate-900"
+              >
                 Book Online Now
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-2">
@@ -901,7 +1005,7 @@ export default function IntroPage() {
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="grid grid-cols-1 md:grid-cols-12 gap-8 mb-12">
             {/* Brand & Description */}
-            <div className="md:col-span-5 space-y-4 reveal-blur">
+            <div className="md:col-span-5 space-y-4">
               <div className="flex items-center">
                 <span className="font-bold text-2xl tracking-tight text-slate-900">
                   Niel<span className="text-emerald-600 font-extrabold">Care</span>
@@ -913,7 +1017,7 @@ export default function IntroPage() {
             </div>
 
             {/* Contact Details */}
-            <div className="md:col-span-3 space-y-3 reveal-blur reveal-delay-2">
+            <div className="md:col-span-3 space-y-3">
               <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 block">
                 Contact Us
               </span>
@@ -945,7 +1049,7 @@ export default function IntroPage() {
             </div>
 
             {/* Clinic Hours */}
-            <div className="md:col-span-4 space-y-3 reveal-blur reveal-delay-3">
+            <div className="md:col-span-4 space-y-3">
               <div className="flex items-center gap-2">
                 <Clock className="w-4 h-4 text-emerald-600 shrink-0" />
                 <span className="text-xs font-bold uppercase tracking-wider text-emerald-800">
@@ -1002,4 +1106,3 @@ export default function IntroPage() {
     </div>
   );
 }
-

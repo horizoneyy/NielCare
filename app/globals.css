@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "lenis/dist/lenis.css";
 
 @layer base {
   :root {
@@ -36,6 +37,20 @@
 }
 
 @layer utilities {
+  .split-parent {
+    overflow: hidden;
+  }
+
+  .split-char, .char {
+    display: inline-block;
+    will-change: transform, opacity;
+  }
+
+  .split-word, .word {
+    display: inline-block;
+    white-space: nowrap;
+  }
+
   .glass {
     background: rgba(255, 255, 255, 0.8);
     backdrop-filter: blur(12px);
