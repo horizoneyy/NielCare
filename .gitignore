@@ -38,7 +38,6 @@ yarn-error.log*
 
 # database backups
 /database/backups/*.sql
-/niel-care-agent/database/backups/*.sql
 *.sql.gz
 
 # typescript
@@ -48,7 +47,6 @@ next-env.d.ts
 # AI Agent, Database & Internal Tests (Disimpan lokal saja)
 .agents/
 docs/
-niel-care-agent/
 AGENTS.md
 database/
 tests/

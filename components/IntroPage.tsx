@@ -643,7 +643,6 @@ export default function IntroPage() {
                   }}
                 >
                   <source src="/videos/gemini_generated_video_1e5ea4ae.mp4" type="video/mp4" />
-                  <source src="/gemini_generated_video_1e5ea4ae.mp4" type="video/mp4" />
                   Your browser does not support the video tag.
                 </video>
               </div>
