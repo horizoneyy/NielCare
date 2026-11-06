@@ -9,6 +9,16 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Appointment } from "@/types";
+import {
+  CalendarDays,
+  Clock,
+  CheckCircle2,
+  CalendarCheck,
+  Search,
+  X,
+  Stethoscope,
+  Filter,
+} from "lucide-react";
 
 export default function DoctorAppointmentsPage() {
   const supabase = createClient();
@@ -61,18 +71,18 @@ export default function DoctorAppointmentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-slate-50/60">
         <Sidebar />
         <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-slate-200 rounded w-72 mb-6"></div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-            <div className="h-20 bg-white rounded-xl border border-slate-200"></div>
-            <div className="h-20 bg-white rounded-xl border border-slate-200"></div>
-            <div className="h-20 bg-white rounded-xl border border-slate-200"></div>
+          <div className="h-16 bg-slate-200 rounded-3xl mb-8" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+            <div className="h-28 bg-white rounded-2xl border border-slate-200/60" />
+            <div className="h-28 bg-white rounded-2xl border border-slate-200/60" />
+            <div className="h-28 bg-white rounded-2xl border border-slate-200/60" />
           </div>
           <div className="space-y-4">
-            <div className="h-28 bg-white rounded-xl border border-slate-200"></div>
-            <div className="h-28 bg-white rounded-xl border border-slate-200"></div>
+            <div className="h-32 bg-white rounded-2xl border border-slate-200/60" />
+            <div className="h-32 bg-white rounded-2xl border border-slate-200/60" />
           </div>
         </main>
       </div>
@@ -80,118 +90,156 @@ export default function DoctorAppointmentsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-slate-50/60 text-slate-800 font-sans antialiased">
       <Sidebar />
 
       <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8">
-        {/* Top Header (Clean title, no top badge, no subtitle, no button icons) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 mb-8">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              Appointments &amp; Patient Records
+        {/* Top Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-slate-200/80 mb-8">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200/60">
+              <Stethoscope className="w-3.5 h-3.5" />
+              <span>Attending Doctor Queue</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+              Appointments &amp; Patient Registry
             </h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Review incoming patient reservations, approve slots, and examine clinical visit records.
+            </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <Link href="/doctor/schedule">
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-xs h-10 px-4"
+                className="bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80 rounded-xl text-xs font-semibold h-11 px-4 shadow-2xs inline-flex items-center gap-2 cursor-pointer"
               >
-                My Practice Schedule
+                <CalendarDays className="w-4 h-4 text-slate-500" />
+                <span>Practice Schedule</span>
               </Button>
             </Link>
           </div>
         </div>
 
-        {/* Status Summary Cards (No icons, solid colors) */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-            <span className="text-xs font-bold tracking-wider text-amber-700 uppercase">
-              Pending Approval
-            </span>
-            <p className="text-2xl font-extrabold text-slate-900 font-mono mt-1">
+        {/* Status Summary Cards (Soft Radii & Ambient Squircle Badges) */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-8">
+          <div className="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Pending Approval
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 ring-1 ring-amber-100/70 flex items-center justify-center">
+                <Clock className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="text-3xl font-black text-slate-900 font-mono">
               {pending.length}
             </p>
-            <p className="text-xs text-slate-400 mt-0.5">New requests</p>
+            <p className="text-xs text-slate-400 mt-2 pt-2 border-t border-slate-100">
+              New patient requests waiting
+            </p>
           </div>
 
-          <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-            <span className="text-xs font-bold tracking-wider text-blue-700 uppercase">
-              Approved
-            </span>
-            <p className="text-2xl font-extrabold text-slate-900 font-mono mt-1">
+          <div className="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Approved Visits
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 ring-1 ring-blue-100/70 flex items-center justify-center">
+                <CalendarCheck className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="text-3xl font-black text-slate-900 font-mono">
               {approved.length}
             </p>
-            <p className="text-xs text-slate-400 mt-0.5">Ready for visit</p>
+            <p className="text-xs text-slate-400 mt-2 pt-2 border-t border-slate-100">
+              Confirmed and ready for treatment
+            </p>
           </div>
 
-          <div className="bg-white rounded-xl p-4 border border-slate-200 shadow-xs">
-            <span className="text-xs font-bold tracking-wider text-emerald-700 uppercase">
-              Completed History
-            </span>
-            <p className="text-2xl font-extrabold text-slate-900 font-mono mt-1">
+          <div className="bg-white rounded-2xl p-5 border border-slate-200/70 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200">
+            <div className="flex items-center justify-between mb-2">
+              <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                Completed History
+              </span>
+              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 ring-1 ring-emerald-100/70 flex items-center justify-center">
+                <CheckCircle2 className="w-4 h-4" />
+              </div>
+            </div>
+            <p className="text-3xl font-black text-slate-900 font-mono">
               {history.length}
             </p>
-            <p className="text-xs text-slate-400 mt-0.5">Total consultations</p>
+            <p className="text-xs text-slate-400 mt-2 pt-2 border-t border-slate-100">
+              Successfully attended consultations
+            </p>
           </div>
         </div>
 
-        {/* Search Bar (No icon) */}
+        {/* Search Bar with Icon */}
         <div className="mb-6">
           <div className="relative">
+            <Search className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
             <Input
               type="text"
-              placeholder="Search by patient name or symptom..."
+              placeholder="Search by patient name, symptoms, or condition..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="h-10 rounded-lg bg-white border-slate-200 text-xs sm:text-sm focus:border-blue-500 shadow-xs px-3.5"
+              className="h-12 pl-11 pr-10 rounded-2xl bg-white border-slate-200/80 text-xs sm:text-sm focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 shadow-2xs"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery("")}
-                className="absolute right-3.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 font-semibold"
+                className="absolute right-3.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-slate-600"
               >
-                Reset
+                <X className="w-4 h-4" />
               </button>
             )}
           </div>
         </div>
 
-        {/* Tabs for Status (No icons in trigger) */}
+        {/* Tabs for Status */}
         <Tabs defaultValue="pending" className="w-full">
-          <TabsList className="mb-6 bg-slate-200/70 p-1 rounded-lg w-full sm:w-auto">
+          <TabsList className="mb-6 bg-slate-100 p-1.5 rounded-2xl w-full sm:w-auto border border-slate-200/60 flex flex-wrap gap-1 h-auto">
             <TabsTrigger
               value="pending"
-              className="rounded-md text-xs font-semibold px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 transition-all"
+              className="rounded-xl text-xs font-bold px-5 py-2.5 data-[state=active]:bg-white data-[state=active]:text-amber-700 data-[state=active]:shadow-2xs transition-all inline-flex items-center gap-2 cursor-pointer"
             >
-              Pending Approval ({pending.length})
+              <Clock className="w-3.5 h-3.5" />
+              <span>Pending ({pending.length})</span>
             </TabsTrigger>
             <TabsTrigger
               value="approved"
-              className="rounded-md text-xs font-semibold px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 transition-all"
+              className="rounded-xl text-xs font-bold px-5 py-2.5 data-[state=active]:bg-white data-[state=active]:text-blue-700 data-[state=active]:shadow-2xs transition-all inline-flex items-center gap-2 cursor-pointer"
             >
-              Approved ({approved.length})
+              <CalendarCheck className="w-3.5 h-3.5" />
+              <span>Approved ({approved.length})</span>
             </TabsTrigger>
             <TabsTrigger
               value="history"
-              className="rounded-md text-xs font-semibold px-4 py-2 data-[state=active]:bg-white data-[state=active]:text-slate-900 transition-all"
+              className="rounded-xl text-xs font-bold px-5 py-2.5 data-[state=active]:bg-white data-[state=active]:text-emerald-700 data-[state=active]:shadow-2xs transition-all inline-flex items-center gap-2 cursor-pointer"
             >
-              Completed ({history.length})
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span>Completed ({history.length})</span>
             </TabsTrigger>
           </TabsList>
 
           <TabsContent value="pending">
             {pending.length === 0 ? (
-              <div className="text-center py-16 px-4 bg-white border border-dashed border-slate-200 rounded-xl">
-                <h4 className="text-sm font-bold text-slate-800">No Pending Appointments</h4>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  All patient appointment requests have been reviewed or there are no new bookings.
+              <div className="text-center py-16 px-4 bg-white border border-dashed border-slate-200/80 rounded-3xl shadow-2xs">
+                <div className="w-12 h-12 rounded-2xl bg-amber-50 text-amber-600 mx-auto flex items-center justify-center mb-3">
+                  <Clock className="w-6 h-6" />
+                </div>
+                <h4 className="text-base font-bold text-slate-800">
+                  No Pending Appointments
+                </h4>
+                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">
+                  All reservation requests have been processed. Great job staying up to date!
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 {pending.map((a) => (
                   <AppointmentCard
                     key={a.id}
@@ -207,14 +255,19 @@ export default function DoctorAppointmentsPage() {
 
           <TabsContent value="approved">
             {approved.length === 0 ? (
-              <div className="text-center py-16 px-4 bg-white border border-dashed border-slate-200 rounded-xl">
-                <h4 className="text-sm font-bold text-slate-800">No Approved Appointments</h4>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  No scheduled appointments ready at this time. Please approve appointments from the Pending tab.
+              <div className="text-center py-16 px-4 bg-white border border-dashed border-slate-200/80 rounded-3xl shadow-2xs">
+                <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 mx-auto flex items-center justify-center mb-3">
+                  <CalendarCheck className="w-6 h-6" />
+                </div>
+                <h4 className="text-base font-bold text-slate-800">
+                  No Approved Appointments
+                </h4>
+                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">
+                  Approved visits awaiting treatment will appear in this active queue.
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 {approved.map((a) => (
                   <AppointmentCard
                     key={a.id}
@@ -230,14 +283,19 @@ export default function DoctorAppointmentsPage() {
 
           <TabsContent value="history">
             {history.length === 0 ? (
-              <div className="text-center py-16 px-4 bg-white border border-dashed border-slate-200 rounded-xl">
-                <h4 className="text-sm font-bold text-slate-800">No Visit History</h4>
-                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                  Appointments that have been completed or cancelled will be logged here.
+              <div className="text-center py-16 px-4 bg-white border border-dashed border-slate-200/80 rounded-3xl shadow-2xs">
+                <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-500 mx-auto flex items-center justify-center mb-3">
+                  <CheckCircle2 className="w-6 h-6" />
+                </div>
+                <h4 className="text-base font-bold text-slate-800">
+                  No Treatment Records Found
+                </h4>
+                <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">
+                  Archived patient procedures and completed consultations will be listed here.
                 </p>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3.5">
                 {history.map((a) => (
                   <AppointmentCard
                     key={a.id}

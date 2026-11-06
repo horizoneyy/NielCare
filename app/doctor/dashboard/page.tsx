@@ -7,6 +7,17 @@ import { Sidebar } from "@/components/shared/Sidebar";
 import { AppointmentCard } from "@/components/shared/AppointmentCard";
 import { Button } from "@/components/ui/button";
 import type { Appointment } from "@/types";
+import {
+  Users2,
+  Clock,
+  UserCheck,
+  CheckCircle2,
+  CalendarCheck2,
+  ChevronRight,
+  Stethoscope,
+  CalendarDays,
+  Activity,
+} from "lucide-react";
 
 export default function DoctorDashboard() {
   const supabase = createClient();
@@ -39,7 +50,9 @@ export default function DoctorDashboard() {
         const todayStr = new Date().toISOString().split("T")[0];
 
         const [apptsRes, statsRes] = await Promise.all([
-          fetch(`/api/appointments?doctor_id=${doctor.id}&appointment_date=${todayStr}`),
+          fetch(
+            `/api/appointments?doctor_id=${doctor.id}&appointment_date=${todayStr}`
+          ),
           fetch("/api/doctor/stats"),
         ]);
 
@@ -69,17 +82,17 @@ export default function DoctorDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-slate-50/60">
         <Sidebar />
         <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-slate-200 rounded w-64 mb-6"></div>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-            <div className="h-28 bg-white rounded-xl border border-slate-200 p-5"></div>
-            <div className="h-28 bg-white rounded-xl border border-slate-200 p-5"></div>
-            <div className="h-28 bg-white rounded-xl border border-slate-200 p-5"></div>
-            <div className="h-28 bg-white rounded-xl border border-slate-200 p-5"></div>
+          <div className="h-20 bg-slate-200 rounded-3xl mb-8" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+            <div className="h-32 bg-white rounded-2xl border border-slate-200/60 p-6" />
+            <div className="h-32 bg-white rounded-2xl border border-slate-200/60 p-6" />
+            <div className="h-32 bg-white rounded-2xl border border-slate-200/60 p-6" />
+            <div className="h-32 bg-white rounded-2xl border border-slate-200/60 p-6" />
           </div>
-          <div className="h-72 bg-white rounded-xl border border-slate-200"></div>
+          <div className="h-72 bg-white rounded-3xl border border-slate-200/60" />
         </main>
       </div>
     );
@@ -90,111 +103,169 @@ export default function DoctorDashboard() {
       label: "Today's Queue",
       value: stats.todayAppointments.toString(),
       subtext: "Scheduled patients today",
+      icon: Users2,
+      color: "text-blue-600",
+      bg: "bg-blue-50",
+      ring: "ring-blue-100/80",
+      badge: "In Practice",
     },
     {
       label: "Pending Approval",
       value: stats.pendingAppointments.toString(),
       subtext: "New reservation requests",
+      icon: Clock,
+      color: "text-amber-600",
+      bg: "bg-amber-50",
+      ring: "ring-amber-100/80",
+      badge: "Needs Action",
     },
     {
-      label: "Total Patients Treated",
+      label: "Patients Treated",
       value: stats.totalPatients.toString(),
-      subtext: "Patients registered in clinic",
+      subtext: "Unique patients in database",
+      icon: UserCheck,
+      color: "text-indigo-600",
+      bg: "bg-indigo-50",
+      ring: "ring-indigo-100/80",
+      badge: "Clinical Base",
     },
     {
-      label: "Completed Treatments",
+      label: "Completed (Month)",
       value: stats.completedThisMonth.toString(),
-      subtext: "Current month",
+      subtext: "EMR-recorded procedures",
+      icon: CheckCircle2,
+      color: "text-emerald-600",
+      bg: "bg-emerald-50",
+      ring: "ring-emerald-100/80",
+      badge: "Success Rate",
     },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-slate-50/60 text-slate-800 font-sans antialiased">
       <Sidebar />
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        {/* DOCTOR HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 mb-8">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              Doctor Practice Dashboard
+        {/* DOCTOR CLINICAL COMMAND HEADER */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 pb-6 border-b border-slate-200/80 mb-8">
+          <div className="space-y-1.5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold border border-blue-200/60">
+              <Stethoscope className="w-3.5 h-3.5" />
+              <span>Clinical Practice Command</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+              Doctor Treatment Center
             </h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Manage attending appointments, examine triage indications, and record electronic medical records.
+            </p>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex flex-wrap items-center gap-3">
             <Link href="/doctor/schedule">
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-lg text-xs h-10 px-4"
+                className="bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80 rounded-xl text-xs font-semibold h-11 px-4 shadow-2xs inline-flex items-center gap-2 cursor-pointer"
               >
-                View Practice Schedule
+                <CalendarDays className="w-4 h-4 text-slate-500" />
+                <span>Practice Schedule</span>
               </Button>
             </Link>
 
             <Link href="/doctor/appointments">
               <Button
                 size="sm"
-                className="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-xs h-10 px-4"
+                className="bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold h-11 px-5 shadow-sm shadow-blue-600/20 inline-flex items-center gap-2 cursor-pointer"
               >
-                All Appointments
+                <CalendarCheck2 className="w-4 h-4" />
+                <span>All Appointments</span>
               </Button>
             </Link>
           </div>
         </div>
 
-        {/* KPI METRICS CARDS */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-          {statCards.map((s) => (
-            <div
-              key={s.label}
-              className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between"
-            >
-              <div>
-                <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-                  {s.label}
-                </span>
-                <h3 className="text-3xl font-extrabold text-blue-700 tracking-tight font-mono mt-2">
-                  {s.value}
-                </h3>
+        {/* 4 KPI STAT CARDS (Soft Radii & Squircle Icons) */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 mb-8">
+          {statCards.map((s) => {
+            const Icon = s.icon;
+            return (
+              <div
+                key={s.label}
+                className="bg-white rounded-2xl p-6 border border-slate-200/70 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center justify-between mb-3.5">
+                    <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
+                      {s.label}
+                    </span>
+                    <div
+                      className={`w-10 h-10 rounded-2xl ${s.bg} ${s.color} ring-1 ${s.ring} flex items-center justify-center`}
+                    >
+                      <Icon className="w-5 h-5" />
+                    </div>
+                  </div>
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-3xl font-black text-slate-900 tracking-tight font-mono">
+                      {s.value}
+                    </h3>
+                    <span className="text-[11px] font-semibold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
+                      {s.badge}
+                    </span>
+                  </div>
+                </div>
+                <p className="text-xs text-slate-400 mt-3 pt-3 border-t border-slate-100">
+                  {s.subtext}
+                </p>
               </div>
-              <p className="text-xs text-slate-400 mt-3 pt-3 border-t border-slate-100">
-                {s.subtext}
-              </p>
-            </div>
-          ))}
+            );
+          })}
         </div>
 
-        {/* TODAY'S QUEUE & APPOINTMENTS */}
-        <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-            <div>
-              <h3 className="text-base font-bold text-slate-900">
-                Today&apos;s Patient Queue
-              </h3>
+        {/* TODAY'S QUEUE & APPOINTMENTS CONTAINER */}
+        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/70 shadow-2xs">
+          <div className="flex items-center justify-between pb-5 border-b border-slate-100 mb-6">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2.5">
+                <h3 className="text-lg font-bold text-slate-900 tracking-tight">
+                  Today&apos;s Patient Treatment Queue
+                </h3>
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200/60">
+                  <span className="w-2 h-2 rounded-full bg-blue-500 animate-pulse" />
+                  {todayList.length} Scheduled
+                </span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Patients lined up for diagnostic consultation and dental care today
+              </p>
             </div>
+
             <Link
               href="/doctor/appointments"
-              className="text-xs font-semibold text-blue-600 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-bold text-blue-600 hover:text-blue-700 bg-blue-50 px-3.5 py-1.5 rounded-full border border-blue-200/60 transition-colors"
             >
-              Manage All Queues
+              <span>Manage All Queues</span>
+              <ChevronRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {todayList.length === 0 ? (
-            <div className="text-center py-16 px-4 bg-slate-50 border border-dashed border-slate-200 rounded-lg">
-              <h4 className="text-sm font-bold text-slate-800">
-                No Patient Queue Today
+            <div className="text-center py-16 px-4 bg-slate-50/70 border border-dashed border-slate-200/80 rounded-2xl">
+              <div className="w-12 h-12 rounded-2xl bg-blue-50 text-blue-600 mx-auto flex items-center justify-center mb-3">
+                <CalendarDays className="w-6 h-6" />
+              </div>
+              <h4 className="text-base font-bold text-slate-800">
+                No Patient Queue Scheduled Today
               </h4>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                All practice schedules for today are clear or no bookings have been made.
+              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto leading-relaxed">
+                All appointment slots for today are clear. You can review upcoming schedules or adjust shift hours.
               </p>
               <Link href="/doctor/schedule">
                 <Button
                   size="sm"
-                  className="mt-4 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold"
+                  className="mt-5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold px-5 h-10 shadow-xs cursor-pointer"
                 >
-                  View Full Schedule
+                  View Full Practice Schedule
                 </Button>
               </Link>
             </div>

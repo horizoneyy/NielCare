@@ -8,11 +8,34 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger, DialogDescription } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/utils/formatters";
 import type { Doctor } from "@/types";
+import {
+  Stethoscope,
+  UserPlus,
+  Phone,
+  Mail,
+  Award,
+  ShieldCheck,
+  CheckCircle2,
+  Sparkles,
+} from "lucide-react";
 
 const SPECIALIZATIONS = [
   { id: "General Dentist", label: "General Dentist (General Dental Practitioner)", title: "" },
@@ -67,7 +90,10 @@ export default function OwnerDoctorsPage() {
       const res = await fetch("/api/doctors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...form, years_experience: parseInt(form.years_experience) || 0 }),
+        body: JSON.stringify({
+          ...form,
+          years_experience: parseInt(form.years_experience) || 0,
+        }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -89,11 +115,12 @@ export default function OwnerDoctorsPage() {
 
       const refreshRes = await fetch("/api/doctors");
       if (refreshRes.ok) {
-        const updated = await refreshRes.json();
-        setDoctors(updated);
+        const refreshed = await refreshRes.json();
+        setDoctors(refreshed);
       }
-    } catch {
-      setError("Failed to connect to the server to create doctor account.");
+    } catch (err) {
+      console.error(err);
+      setError("Server connection failed");
     } finally {
       setSaving(false);
     }
@@ -101,14 +128,13 @@ export default function OwnerDoctorsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-slate-50/60">
         <Sidebar />
-        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-slate-200 rounded w-60 mb-6"></div>
+        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+          <div className="h-16 bg-slate-200 rounded-3xl mb-8" />
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {[1, 2, 3, 4].map((i) => (
-              <div key={i} className="h-44 bg-white rounded-xl border border-slate-200 p-5"></div>
-            ))}
+            <div className="h-44 bg-white rounded-3xl border border-slate-200/60 p-6" />
+            <div className="h-44 bg-white rounded-3xl border border-slate-200/60 p-6" />
           </div>
         </main>
       </div>
@@ -116,64 +142,77 @@ export default function OwnerDoctorsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-slate-50/60 text-slate-800 font-sans antialiased">
       <Sidebar />
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header Section (Clean title, no subtitle, no icons) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 mb-8">
-          <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              Medical Team &amp; Doctor Management
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
+        {/* Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-slate-200/80 mb-8">
+          <div className="space-y-1">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-200/60">
+              <Stethoscope className="w-3.5 h-3.5" />
+              <span>Medical Personnel Directory</span>
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
+              Doctor Accounts &amp; Specialist Team
             </h1>
+            <p className="text-xs sm:text-sm text-slate-500">
+              Manage clinical credentials, practice specialties, and attending dentist profiles.
+            </p>
           </div>
 
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-xs h-10 px-4">
-                Add New Doctor
+              <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs h-11 px-5 shadow-sm shadow-indigo-600/20 inline-flex items-center gap-2 cursor-pointer">
+                <UserPlus className="w-4 h-4" />
+                <span>Register New Doctor</span>
               </Button>
             </DialogTrigger>
 
-            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto rounded-xl p-6">
+            <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8">
               <DialogHeader>
-                <DialogTitle className="text-lg font-bold text-slate-900">Doctor Account Registration</DialogTitle>
+                <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center mb-2">
+                  <UserPlus className="w-5 h-5" />
+                </div>
+                <DialogTitle className="text-xl font-bold text-slate-900">
+                  Doctor Account Registration
+                </DialogTitle>
                 <DialogDescription className="text-xs text-slate-500">
-                  The new doctor will immediately have an active account to manage appointments and patient medical records.
+                  Create credentials for a new attending dental specialist. They will immediately have access to appointments and EMR.
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-3.5 mt-4">
+              <div className="space-y-4 mt-4">
                 {error && (
-                  <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
+                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
                     {error}
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
+                <div className="grid grid-cols-2 gap-3.5">
+                  <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-slate-700">Full Name *</Label>
                     <Input
                       autoComplete="off"
                       placeholder="Dr. John Doe"
                       value={form.full_name}
                       onChange={(e) => setForm((p) => ({ ...p, full_name: e.target.value }))}
-                      className="rounded-lg border-slate-200 text-xs h-9"
+                      className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-slate-700">Username *</Label>
                     <Input
                       autoComplete="off"
                       placeholder="dr.john"
                       value={form.username}
                       onChange={(e) => setForm((p) => ({ ...p, username: e.target.value }))}
-                      className="rounded-lg border-slate-200 text-xs h-9"
+                      className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
                     />
                   </div>
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-700">Email Address *</Label>
                   <Input
                     autoComplete="off"
@@ -181,31 +220,31 @@ export default function OwnerDoctorsPage() {
                     placeholder="dr.john@nielcare.test"
                     value={form.email}
                     onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                    className="rounded-lg border-slate-200 text-xs h-9"
+                    className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-700">Phone / WhatsApp</Label>
                   <Input
                     autoComplete="off"
                     placeholder="08123456789"
                     value={form.phone}
                     onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                    className="rounded-lg border-slate-200 text-xs h-9"
+                    className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
                   />
                 </div>
 
-                <div className="space-y-1">
+                <div className="space-y-1.5">
                   <Label className="text-xs font-semibold text-slate-700">Dental Specialization *</Label>
                   <Select
                     value={form.specialization}
                     onValueChange={(v) => setForm((p) => ({ ...p, specialization: v }))}
                   >
-                    <SelectTrigger className="w-full rounded-lg border-slate-200 text-xs h-9">
+                    <SelectTrigger className="w-full rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20">
                       <SelectValue placeholder="Select Specialization" />
                     </SelectTrigger>
-                    <SelectContent className="rounded-lg">
+                    <SelectContent className="rounded-2xl">
                       {SPECIALIZATIONS.map((spec) => (
                         <SelectItem key={spec.id} value={spec.id} className="text-xs">
                           {spec.label}
@@ -215,19 +254,19 @@ export default function OwnerDoctorsPage() {
                   </Select>
                 </div>
 
-                <div className="space-y-1">
-                  <Label className="text-xs font-semibold text-slate-700">Bio &amp; Clinical Expertise</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-slate-700">Bio &amp; Clinical Focus</Label>
                   <Textarea
                     placeholder="Focus on aesthetic restorations, teeth scaling, orthodontic braces..."
                     value={form.bio}
                     onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
                     rows={2}
-                    className="rounded-lg border-slate-200 text-xs resize-none"
+                    className="rounded-xl border-slate-200 text-xs resize-none focus:ring-2 focus:ring-indigo-500/20"
                   />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1">
+                <div className="grid grid-cols-2 gap-3.5">
+                  <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-slate-700">Experience (Yrs)</Label>
                     <Input
                       type="number"
@@ -237,10 +276,10 @@ export default function OwnerDoctorsPage() {
                         const v = parseInt(e.target.value) || 0;
                         setForm((p) => ({ ...p, years_experience: Math.max(0, v).toString() }));
                       }}
-                      className="rounded-lg border-slate-200 text-xs h-9"
+                      className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
                     />
                   </div>
-                  <div className="space-y-1">
+                  <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-slate-700">Password *</Label>
                     <div className="relative">
                       <Input
@@ -249,12 +288,12 @@ export default function OwnerDoctorsPage() {
                         placeholder="••••••••"
                         value={form.password}
                         onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                        className="rounded-lg border-slate-200 text-xs h-9 pr-14"
+                        className="rounded-xl border-slate-200 text-xs h-10 pr-14 focus:ring-2 focus:ring-indigo-500/20"
                       />
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800"
                       >
                         {showPassword ? "Hide" : "Show"}
                       </button>
@@ -272,7 +311,7 @@ export default function OwnerDoctorsPage() {
                     !form.password ||
                     !form.specialization
                   }
-                  className="w-full mt-2 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-medium text-xs h-10"
+                  className="w-full mt-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-11 shadow-sm shadow-indigo-600/20 cursor-pointer"
                 >
                   {saving ? "Registering Doctor..." : "Create Doctor Account"}
                 </Button>
@@ -281,8 +320,8 @@ export default function OwnerDoctorsPage() {
           </Dialog>
         </div>
 
-        {/* Doctors Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Doctors Grid (Soft Radii & Squircle Cards) */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {doctors.map((d) => {
             const specData = SPECIALIZATIONS.find((s) => s.id === d.specialization);
             const title = specData?.title ? `, ${specData.title}` : "";
@@ -290,13 +329,13 @@ export default function OwnerDoctorsPage() {
             return (
               <div
                 key={d.id}
-                className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs flex flex-col justify-between"
+                className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/70 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-4">
                     <div className="flex items-center gap-3.5">
-                      <Avatar className="h-12 w-12 border border-slate-200">
-                        <AvatarFallback className="bg-blue-50 text-blue-700 font-bold text-sm">
+                      <Avatar className="h-13 w-13 border-2 border-slate-100 ring-2 ring-indigo-50">
+                        <AvatarFallback className="bg-indigo-50 text-indigo-700 font-bold text-base">
                           {d.user ? getInitials(d.user.full_name) : "DR"}
                         </AvatarFallback>
                       </Avatar>
@@ -306,34 +345,38 @@ export default function OwnerDoctorsPage() {
                           {d.user?.full_name}
                           {title}
                         </h3>
-                        <span className="inline-block mt-0.5 text-xs font-semibold text-blue-700 bg-blue-50 px-2 py-0.5 rounded border border-blue-200">
+                        <span className="inline-block mt-1 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200/60">
                           {d.specialization}
                         </span>
                       </div>
                     </div>
 
-                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/60">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                       Active Practice
                     </span>
                   </div>
 
-                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-4">
-                    {d.bio || "Certified dental specialist at NielCare Dental Clinic."}
+                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-5">
+                    {d.bio || "Certified dental practitioner at NielCare Dental Clinic."}
                   </p>
                 </div>
 
-                <div className="pt-3.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+                <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
                   <div className="flex items-center gap-3">
-                    <span className="font-medium text-slate-700">
-                      {d.years_experience} Years Experience
+                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
+                      <Award className="w-3.5 h-3.5 text-indigo-600" />
+                      {d.years_experience} Years Exp
                     </span>
-                    <span className="text-slate-400">
+                    <span className="inline-flex items-center gap-1.5 text-slate-400">
+                      <Mail className="w-3.5 h-3.5" />
                       {d.user?.email}
                     </span>
                   </div>
 
                   {d.user?.phone && (
-                    <span className="text-slate-500 font-mono">
+                    <span className="inline-flex items-center gap-1.5 text-slate-600 font-mono font-medium">
+                      <Phone className="w-3.5 h-3.5 text-slate-400" />
                       {d.user.phone}
                     </span>
                   )}

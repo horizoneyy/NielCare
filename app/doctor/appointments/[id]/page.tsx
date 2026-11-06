@@ -13,6 +13,22 @@ import { EmergencyBanner } from "@/components/shared/EmergencyBanner";
 import { formatDate, formatTime, formatCurrency, formatNumber } from "@/lib/utils/formatters";
 import { EMERGENCY_LEVEL_LABELS } from "@/types";
 import type { Appointment, MedicalRecord } from "@/types";
+import {
+  User,
+  Calendar,
+  Clock,
+  Stethoscope,
+  Sparkles,
+  CheckCircle2,
+  XCircle,
+  ArrowLeft,
+  FileText,
+  Receipt,
+  Bot,
+  Activity,
+  ShieldCheck,
+  Mail
+} from "lucide-react";
 
 // Parse min/max from estimatedCostLabel like "Rp 300.000 – Rp 600.000"
 function parseEstimatedRange(label: string | undefined): { min: number; max: number } | null {
@@ -214,17 +230,20 @@ export default function DoctorAppointmentDetailPage() {
     <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased">
       <Sidebar />
 
-      <main className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8">
-        {/* Top Header (Clean title, no top badge, no subtitle, no icons) */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 mb-8">
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* Top Header */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
           <div>
-            <div className="flex items-center gap-2 mb-2">
+            <div className="flex flex-wrap items-center gap-2 mb-2">
               <StatusBadge status={appointment.status} />
               <EmergencyBadge level={appointment.emergency_level} />
             </div>
             <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
               {appointmentTitle}
             </h1>
+            <p className="text-xs sm:text-sm text-slate-500 mt-1">
+              Manajemen rekam medis klinik dan persetujuan jadwal konsultasi pasien.
+            </p>
           </div>
 
           <div className="flex items-center gap-2.5">
@@ -233,17 +252,19 @@ export default function DoctorAppointmentDetailPage() {
                 <Button
                   onClick={() => updateStatus("approved")}
                   disabled={saving}
-                  className="bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-xs h-10 px-4"
+                  className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold rounded-xl text-xs h-10 px-4 shadow-sm hover:shadow transition-all cursor-pointer"
                 >
-                  Approve Appointment
+                  <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                  Setujui Janji Temu
                 </Button>
                 <Button
                   variant="outline"
                   onClick={() => updateStatus("rejected")}
                   disabled={saving}
-                  className="border-red-200 text-red-600 hover:bg-red-50 font-medium rounded-lg text-xs h-10 px-4"
+                  className="border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold rounded-xl text-xs h-10 px-4 shadow-2xs cursor-pointer"
                 >
-                  Decline
+                  <XCircle className="w-3.5 h-3.5 mr-1.5" />
+                  Tolak
                 </Button>
               </>
             )}
@@ -252,56 +273,65 @@ export default function DoctorAppointmentDetailPage() {
               <Button
                 variant="outline"
                 size="sm"
-                className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium rounded-lg text-xs h-10 px-4"
+                className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium rounded-xl text-xs h-10 px-4 shadow-2xs"
               >
-                Back
+                <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
+                Kembali
               </Button>
             </Link>
           </div>
         </div>
 
         {appointment.emergency_level === "critical" && (
-          <div className="mb-6">
+          <div className="mb-2">
             <EmergencyBanner />
           </div>
         )}
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main Column */}
-          <div className="md:col-span-2 space-y-6">
+          <div className="lg:col-span-2 space-y-6">
             {/* Patient & Consultation Summary Card */}
-            <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-xs">
-              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-4">
-                Schedule &amp; Patient Information
-              </h3>
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm space-y-6">
+              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center">
+                    <User className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-slate-900">Informasi Pasien &amp; Jadwal</h3>
+                    <p className="text-xs text-slate-400">Data identitas dan waktu kehadiran pasien</p>
+                  </div>
+                </div>
+              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 p-4 rounded-lg bg-slate-50 border border-slate-100 mb-4">
-                <div>
-                  <span className="text-xs text-slate-500">Patient Name</span>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Nama Pasien</span>
+                  <p className="text-sm font-bold text-slate-900 mt-1">
                     {appointment.patient?.full_name || "-"}
                   </p>
                 </div>
-                <div>
-                  <span className="text-xs text-slate-500">Visit Date</span>
-                  <p className="text-sm font-bold text-slate-900 mt-0.5">
+                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Tanggal Kunjungan</span>
+                  <p className="text-sm font-bold text-slate-900 mt-1">
                     {formatDate(appointment.appointment_date)}
                   </p>
                 </div>
-                <div>
-                  <span className="text-xs text-slate-500">Practice Time</span>
-                  <p className="text-sm font-bold text-blue-700 mt-0.5">
+                <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60">
+                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider block">Jam Praktik</span>
+                  <p className="text-sm font-bold text-blue-700 mt-1 font-mono">
                     {formatTime(appointment.slot_time)} WIB
                   </p>
                 </div>
               </div>
 
               {appointment.symptom_description && (
-                <div>
-                  <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                    Patient Self-Reported Symptoms
+                <div className="p-4 rounded-2xl bg-slate-50/60 border border-slate-200/60">
+                  <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                    Keluhan Mandiri Pasien:
                   </span>
-                  <p className="text-xs sm:text-sm text-slate-700 bg-slate-50 p-3.5 rounded-lg border border-slate-100 mt-1 leading-relaxed">
+                  <p className="text-xs sm:text-sm text-slate-700 leading-relaxed italic">
                     &ldquo;{appointment.symptom_description}&rdquo;
                   </p>
                 </div>
@@ -310,32 +340,41 @@ export default function DoctorAppointmentDetailPage() {
 
             {/* AI Clinical Triage Insight */}
             {aiAnalysis && (
-              <div className="bg-blue-50/50 rounded-xl p-6 border border-blue-200 shadow-xs">
-                <div className="flex items-center justify-between pb-3 border-b border-blue-100 mb-4">
-                  <div>
-                    <h3 className="text-sm font-bold text-slate-900">Clinical AI Triage Result</h3>
+              <div className="bg-gradient-to-br from-blue-50/60 to-indigo-50/40 rounded-3xl p-6 sm:p-7 border border-blue-200/80 shadow-sm space-y-4">
+                <div className="flex items-center justify-between pb-3 border-b border-blue-200/60">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-2xl bg-white text-blue-700 flex items-center justify-center shadow-2xs">
+                      <Bot className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-sm font-bold text-slate-900">Hasil Analisis Klinis AI Triage</h3>
+                      <p className="text-xs text-slate-500">Estimasi kondisi sebelum tindakan dokter</p>
+                    </div>
                   </div>
-                  <span className="px-2.5 py-1 rounded text-xs font-bold bg-blue-100 text-blue-800">
-                    Category: {priorityLabel}
+                  <span className="px-3 py-1 rounded-full text-xs font-bold bg-white text-blue-800 shadow-2xs border border-blue-200/60">
+                    Kategori: {priorityLabel}
                   </span>
                 </div>
 
                 <div className="space-y-3">
                   {aiAnalysis.reason && (
-                    <div>
-                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                        Initial Indication
+                    <div className="p-4 bg-white/95 rounded-2xl border border-blue-100 shadow-2xs">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-400 block mb-1">
+                        Indikasi Medis AI:
                       </span>
-                      <p className="text-xs sm:text-sm text-slate-700 mt-1 bg-white p-3 rounded-lg border border-blue-100 leading-relaxed">
+                      <p className="text-xs sm:text-sm text-slate-700 leading-relaxed">
                         {aiAnalysis.reason}
                       </p>
                     </div>
                   )}
 
                   {aiAnalysis.recommendation && (
-                    <div className="p-3 bg-white border border-blue-100 rounded-lg text-xs text-slate-700">
-                      <strong className="text-blue-900 block mb-0.5">Recommended Care:</strong>
-                      {aiAnalysis.recommendation}
+                    <div className="p-4 bg-white/95 border border-blue-100 rounded-2xl text-xs text-slate-700 shadow-2xs">
+                      <strong className="text-blue-900 flex items-center gap-1.5 mb-1">
+                        <ShieldCheck className="w-4 h-4 text-blue-600" />
+                        Saran Penanganan:
+                      </strong>
+                      <p className="leading-relaxed">{aiAnalysis.recommendation}</p>
                     </div>
                   )}
                 </div>
@@ -344,34 +383,40 @@ export default function DoctorAppointmentDetailPage() {
 
             {/* Treatment Form */}
             {appointment.status === "approved" && !appointment.medical_record && (
-              <div className="bg-white rounded-xl p-6 border border-slate-200 shadow-xs">
-                <div className="pb-4 border-b border-slate-100 mb-5">
-                  <h3 className="text-base font-bold text-slate-900">Electronic Medical Record (EMR)</h3>
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm space-y-5">
+                <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
+                  <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                    <FileText className="w-4 h-4" />
+                  </div>
+                  <div>
+                    <h3 className="text-base font-bold text-slate-900">Input Rekam Medis Pasien (EMR)</h3>
+                    <p className="text-xs text-slate-400">Catat diagnosa, tindakan, dan biaya perawatan klinis</p>
+                  </div>
                 </div>
 
                 <div className="space-y-5">
                   <div className="space-y-2">
                     <Label className="text-xs font-bold text-slate-700">
-                      Diagnosis Notes <span className="text-red-500">*</span>
+                      Catatan Diagnosa Dokter <span className="text-rose-500">*</span>
                     </Label>
                     <Textarea
                       value={record.diagnosis_notes}
                       onChange={(e) => setRecord((p) => ({ ...p, diagnosis_notes: e.target.value }))}
-                      placeholder="e.g., Irreversible pulpitis tooth 36..."
-                      className="rounded-lg border-slate-200 text-sm focus:border-blue-500"
+                      placeholder="Contoh: Pulpitis ireversibel gigi 36 dengan karies profunda..."
+                      className="rounded-2xl border-slate-200 text-sm p-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
                       rows={3}
                     />
                   </div>
 
                   <div className="space-y-2">
                     <Label className="text-xs font-bold text-slate-700">
-                      Clinical Treatment Performed <span className="text-red-500">*</span>
+                      Tindakan Medis yang Diberikan <span className="text-rose-500">*</span>
                     </Label>
                     <Textarea
                       value={record.treatment_given}
                       onChange={(e) => setRecord((p) => ({ ...p, treatment_given: e.target.value }))}
-                      placeholder="e.g., Cavity preparation, temporary restoration..."
-                      className="rounded-lg border-slate-200 text-sm focus:border-blue-500"
+                      placeholder="Contoh: Preparasi kavitas, ekstirpasi pulpa, aplikasi tumpatan sementara..."
+                      className="rounded-2xl border-slate-200 text-sm p-3.5 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
                       rows={3}
                     />
                   </div>
@@ -379,21 +424,21 @@ export default function DoctorAppointmentDetailPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label className="text-xs font-bold text-slate-700">
-                        Prescription Medications (Optional)
+                        Resep Obat (Opsional)
                       </Label>
                       <Input
                         value={record.medications_prescribed}
                         onChange={(e) =>
                           setRecord((p) => ({ ...p, medications_prescribed: e.target.value }))
                         }
-                        placeholder="e.g., Amoxicillin 500mg, Mefenamic Acid..."
-                        className="rounded-lg border-slate-200 text-sm focus:border-blue-500"
+                        placeholder="Contoh: Amoxicillin 500mg, Asam Mefenamat..."
+                        className="rounded-xl border-slate-200 text-sm h-11 focus:border-blue-500 focus:ring-4 focus:ring-blue-50"
                       />
                     </div>
 
                     <div className="space-y-2">
                       <Label className="text-xs font-bold text-slate-700">
-                        Treatment Cost (IDR)
+                        Total Biaya Tindakan (Rp)
                       </Label>
                       <Input
                         type="text"
@@ -410,7 +455,7 @@ export default function DoctorAppointmentDetailPage() {
                         placeholder={
                           aiAnalysis?.estimatedCost ? formatNumber(aiAnalysis.estimatedCost) : "0"
                         }
-                        className="rounded-lg border-slate-200 text-sm focus:border-blue-500 font-mono"
+                        className="rounded-xl border-slate-200 text-sm h-11 focus:border-blue-500 focus:ring-4 focus:ring-blue-50 font-mono"
                       />
                       {costValue > 0 && aiAnalysis?.estimatedCostLabel && (
                         <CostWarning cost={costValue} aiLabel={aiAnalysis.estimatedCostLabel} />
@@ -422,9 +467,9 @@ export default function DoctorAppointmentDetailPage() {
                     <Button
                       onClick={saveRecord}
                       disabled={saving || !record.diagnosis_notes || !record.treatment_given}
-                      className="w-full sm:w-auto bg-blue-600 hover:bg-blue-700 text-white font-medium rounded-lg text-xs h-10 px-6"
+                      className="w-full sm:w-auto bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold rounded-xl text-xs sm:text-sm h-11 px-7 shadow-sm hover:shadow transition-all cursor-pointer disabled:opacity-50"
                     >
-                      {saving ? "Saving Medical Record..." : "Complete Visit & Save EMR"}
+                      {saving ? "Menyimpan Rekam Medis..." : "Selesaikan Pemeriksaan & Simpan EMR ✓"}
                     </Button>
                   </div>
                 </div>
@@ -433,50 +478,58 @@ export default function DoctorAppointmentDetailPage() {
 
             {/* Existing Medical Record */}
             {appointment.medical_record && (
-              <div className="bg-white rounded-xl p-6 border border-emerald-200 shadow-xs">
-                <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-5">
-                  <h3 className="text-base font-bold text-slate-900">
-                    Verified Patient Medical Record
-                  </h3>
-                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded border border-emerald-200">
-                    Treatment Completed
+              <div className="bg-white rounded-3xl p-6 sm:p-7 border border-emerald-200/80 shadow-sm space-y-5">
+                <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                      <FileText className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        Rekam Medis Terverifikasi
+                      </h3>
+                      <p className="text-xs text-slate-400">Pemeriksaan telah selesai diselenggarakan</p>
+                    </div>
+                  </div>
+                  <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200">
+                    Tindakan Selesai ✓
                   </span>
                 </div>
 
                 <div className="space-y-4">
                   <div>
-                    <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-                      Doctor&apos;s Diagnosis
+                    <span className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                      Diagnosa Dokter:
                     </span>
-                    <p className="text-sm text-slate-800 mt-1 font-medium bg-slate-50 p-3.5 rounded-lg border border-slate-100 leading-relaxed">
+                    <p className="text-sm text-slate-800 mt-1 font-medium bg-slate-50/80 p-4 rounded-2xl border border-slate-200/60 leading-relaxed">
                       {appointment.medical_record.diagnosis_notes}
                     </p>
                   </div>
 
                   <div>
-                    <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-                      Medical Treatment
+                    <span className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                      Tindakan Medis:
                     </span>
-                    <p className="text-sm text-slate-800 mt-1 font-medium bg-slate-50 p-3.5 rounded-lg border border-slate-100 leading-relaxed">
+                    <p className="text-sm text-slate-800 mt-1 font-medium bg-slate-50/80 p-4 rounded-2xl border border-slate-200/60 leading-relaxed">
                       {appointment.medical_record.treatment_given}
                     </p>
                   </div>
 
                   {appointment.medical_record.medications_prescribed && (
                     <div>
-                      <span className="text-xs font-bold tracking-wider text-slate-500 uppercase">
-                        Prescriptions
+                      <span className="text-xs font-bold tracking-wider text-slate-400 uppercase">
+                        Resep Obat:
                       </span>
-                      <p className="text-sm text-slate-800 mt-1 font-medium bg-blue-50/40 p-3.5 rounded-lg border border-blue-100 leading-relaxed">
+                      <p className="text-sm text-slate-800 mt-1 font-medium bg-blue-50/40 p-4 rounded-2xl border border-blue-100 leading-relaxed">
                         {appointment.medical_record.medications_prescribed}
                       </p>
                     </div>
                   )}
 
                   {appointment.medical_record.treatment_cost != null && (
-                    <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
-                      <span className="text-xs font-semibold text-slate-600">Total Treatment Cost:</span>
-                      <span className="text-lg font-extrabold text-slate-900 font-mono">
+                    <div className="pt-4 border-t border-slate-100 flex items-center justify-between">
+                      <span className="text-xs font-semibold text-slate-600">Total Biaya Tindakan:</span>
+                      <span className="text-xl font-extrabold text-slate-900 font-mono">
                         {formatCurrency(appointment.medical_record.treatment_cost)}
                       </span>
                     </div>
@@ -488,22 +541,22 @@ export default function DoctorAppointmentDetailPage() {
 
           {/* Right Column */}
           <div className="space-y-6">
-            <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
-                Patient Status
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-4">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Status Pasien &amp; Janji
               </h4>
-              <div className="space-y-2 text-xs">
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Appointment Status:</span>
+              <div className="space-y-2.5 text-xs">
+                <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500">Status Janji:</span>
                   <StatusBadge status={appointment.status} />
                 </div>
-                <div className="flex justify-between py-1.5 border-b border-slate-100">
-                  <span className="text-slate-500">Urgency Level:</span>
+                <div className="flex justify-between items-center py-2 border-b border-slate-100">
+                  <span className="text-slate-500">Tingkat Urgensi:</span>
                   <EmergencyBadge level={appointment.emergency_level} />
                 </div>
-                <div className="flex justify-between py-1.5">
+                <div className="flex justify-between items-center py-2">
                   <span className="text-slate-500">Email:</span>
-                  <span className="text-slate-800 font-medium truncate max-w-[150px]">
+                  <span className="text-slate-800 font-medium truncate max-w-[150px] font-mono">
                     {appointment.patient?.email || "-"}
                   </span>
                 </div>
@@ -515,34 +568,41 @@ export default function DoctorAppointmentDetailPage() {
                     onClick={() => updateStatus("approved")}
                     disabled={saving}
                     size="sm"
-                    className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-semibold"
+                    className="w-full bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold h-10 shadow-2xs cursor-pointer"
                   >
-                    Approve Appointment
+                    <CheckCircle2 className="w-3.5 h-3.5 mr-1.5" />
+                    Setujui Janji Temu
                   </Button>
                   <Button
                     onClick={() => updateStatus("rejected")}
                     disabled={saving}
                     size="sm"
                     variant="outline"
-                    className="w-full border-red-200 text-red-600 hover:bg-red-50 rounded-lg text-xs font-semibold"
+                    className="w-full border-rose-200 text-rose-600 hover:bg-rose-50 rounded-xl text-xs font-semibold h-10 shadow-2xs cursor-pointer"
                   >
-                    Decline Request
+                    <XCircle className="w-3.5 h-3.5 mr-1.5" />
+                    Tolak Permintaan
                   </Button>
                 </div>
               )}
             </div>
 
-            <div className="bg-white rounded-xl p-5 border border-slate-200 shadow-xs">
-              <h4 className="text-xs font-bold text-slate-900 mb-3">AI Cost Estimate</h4>
-              <div className="p-3.5 rounded-lg bg-slate-50 border border-slate-100">
-                <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">
-                  AI Triage Estimate
+            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-3">
+              <div className="flex items-center gap-2">
+                <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                  <Receipt className="w-4 h-4" />
+                </div>
+                <h4 className="text-xs font-bold text-slate-900 uppercase tracking-wider">Perkiraan Biaya AI</h4>
+              </div>
+              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60">
+                <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
+                  Rentang AI Triage
                 </span>
-                <p className="text-base sm:text-lg font-bold text-slate-900 mt-0.5 font-mono">
+                <p className="text-base sm:text-lg font-bold text-slate-900 mt-1 font-mono">
                   {aiAnalysis?.estimatedCostLabel || "Rp 150.000 – Rp 350.000"}
                 </p>
-                <p className="text-xs text-slate-400 mt-1">
-                  The dentist may adjust the final cost based on actual clinical findings.
+                <p className="text-xs text-slate-400 mt-2 leading-relaxed">
+                  Dokter berwenang menyesuaikan biaya riil tindakan berdasarkan kompleksitas kasus klinis pasien.
                 </p>
               </div>
             </div>
