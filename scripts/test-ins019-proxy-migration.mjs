@@ -63,3 +63,4 @@ assertions++;
 console.log("✔ Next.js build completed with 0 deprecation warnings.");
 
 console.log(`\n🎉 All ${assertions} verification checks passed successfully!`);
+
