@@ -82,92 +82,8 @@
     white-space: nowrap;
   }
 
-  .glass {
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-  }
-
-  .gradient-text {
-    background: linear-gradient(135deg, #091F5B, #3B63A8);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    background-clip: text;
-  }
-
-  .gradient-bg {
-    background: #BAD6EB;
-  }
-
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
-  }
-
   .animate-fade-in {
     animation: fadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .animate-slide-up {
-    animation: slideUp 0.45s cubic-bezier(0.16, 1, 0.3, 1);
-  }
-
-  .animate-slide-in-right {
-    animation: slideInRight 0.3s ease-out;
-  }
-}
-
-@keyframes float {
-  0%,
-  100% {
-    transform: translateY(0px);
-  }
-
-  50% {
-    transform: translateY(-10px);
-  }
-}
-
-.tooth-stage {
-  perspective: 900px;
-  transform-style: preserve-3d;
-}
-
-.animate-tooth-orbit {
-  animation: toothOrbit3d 5s ease-in-out infinite;
-  transform-style: preserve-3d;
-  transform-origin: center center;
-  will-change: transform;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-float {
-    animation: none;
-  }
-
-  .animate-tooth-orbit {
-    animation: toothOrbit3d 9s ease-in-out infinite;
-  }
-}
-
-@keyframes toothOrbit3d {
-  0% {
-    transform: translateY(0px) rotateY(-30deg) rotateX(5deg) rotateZ(-5deg) scale(1);
-  }
-
-  25% {
-    transform: translateY(-14px) rotateY(0deg) rotateX(-3deg) rotateZ(0deg) scale(1.03);
-  }
-
-  50% {
-    transform: translateY(-2px) rotateY(30deg) rotateX(5deg) rotateZ(5deg) scale(1);
-  }
-
-  75% {
-    transform: translateY(-16px) rotateY(0deg) rotateX(-4deg) rotateZ(0deg) scale(1.03);
-  }
-
-  100% {
-    transform: translateY(0px) rotateY(-30deg) rotateX(5deg) rotateZ(-5deg) scale(1);
   }
 }
 
@@ -178,30 +94,6 @@
 
   to {
     opacity: 1;
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideInRight {
-  from {
-    opacity: 0;
-    transform: translateX(16px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateX(0);
   }
 }
 

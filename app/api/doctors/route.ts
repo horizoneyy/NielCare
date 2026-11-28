@@ -15,13 +15,13 @@ const createDoctorSchema = z.object({
 
 export async function GET() {
   const supabase = await createClient();
-  const adminSupabase = await createAdminClient();
   const { data: { user } } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
+  const adminSupabase = await createAdminClient();
   const { data, error } = await adminSupabase
     .from("doctors")
     .select(`
@@ -45,14 +45,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  // Check if user is owner
-  const { data: profile } = await supabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
+  // Check if user is owner (prioritaskan JWT metadata untuk hindari query DB ekstra)
+  let isOwner = user.user_metadata?.role === "owner";
+  if (!isOwner) {
+    const { data: profile } = await supabase
+      .from("users")
+      .select("role")
+      .eq("id", user.id)
+      .single();
+    isOwner = profile?.role === "owner";
+  }
 
-  if (profile?.role !== "owner") {
+  if (!isOwner) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 

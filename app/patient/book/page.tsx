@@ -3,7 +3,7 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -76,33 +76,37 @@ export default function BookAppointmentPage() {
 
   const [analyzing, setAnalyzing] = useState(false);
   const [symptomError, setSymptomError] = useState("");
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [filteredDoctors, setFilteredDoctors] = useState<Doctor[]>([]);
+  const [selectedSpecOverride, setSelectedSpecOverride] = useState<string | null>(null);
   const [schedules, setSchedules] = useState<DoctorSchedule[]>([]);
   const [bookedSlots, setBookedSlots] = useState<string[]>([]);
-  const [loadingDoctors, setLoadingDoctors] = useState(false);
   const [loadingSchedules, setLoadingSchedules] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState("");
 
-  useEffect(() => {
-    async function loadDoctors() {
-      setLoadingDoctors(true);
-      try {
-        const res = await fetch("/api/doctors");
-        if (res.ok) {
-          const data = await res.json();
-          setDoctors(data);
-          setFilteredDoctors(data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoadingDoctors(false);
-      }
+  const { data: doctors = [], isLoading: loadingDoctors } = useQuery<Doctor[]>({
+    queryKey: ["active-doctors"],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const res = await fetch("/api/doctors");
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : data?.doctors || [];
+    },
+  });
+
+  const filteredDoctors = useMemo(() => {
+    if (!selectedSpecOverride) return doctors;
+    const matched = doctors.filter((d) => d.specialization === selectedSpecOverride);
+    return matched.length > 0 ? matched : doctors;
+  }, [doctors, selectedSpecOverride]);
+
+  const setFilteredDoctors = (list: Doctor[]) => {
+    if (list.length === doctors.length) {
+      setSelectedSpecOverride(null);
+    } else if (list[0]?.specialization) {
+      setSelectedSpecOverride(list[0].specialization);
     }
-    loadDoctors();
-  }, []);
+  };
 
   const handleAnalyzeSymptoms = async () => {
     if (!booking.symptoms || booking.symptoms.trim().length < 10) {

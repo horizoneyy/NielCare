@@ -24,28 +24,29 @@ export async function GET(
 
   const adminSupabase = await createAdminClient();
 
-  const { data, error } = await adminSupabase
-    .from("appointments")
-    .select(`
-      *,
-      patient:users!appointments_patient_id_fkey(*),
-      doctor:doctors!appointments_doctor_id_fkey(*, user:users!doctors_user_id_fkey(*))
-    `)
-    .eq("id", id)
-    .single();
+  // Jalankan query appointment & medical_records secara paralel (hemat 1 round-trip DB)
+  const [apptRes, recordRes] = await Promise.all([
+    adminSupabase
+      .from("appointments")
+      .select(`
+        *,
+        patient:users!appointments_patient_id_fkey(*),
+        doctor:doctors!appointments_doctor_id_fkey(*, user:users!doctors_user_id_fkey(*))
+      `)
+      .eq("id", id)
+      .single(),
+    adminSupabase
+      .from("medical_records")
+      .select("*")
+      .eq("appointment_id", id)
+      .maybeSingle(),
+  ]);
 
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 404 });
+  if (apptRes.error) {
+    return NextResponse.json({ error: apptRes.error.message }, { status: 404 });
   }
 
-  // Also fetch medical record if exists
-  const { data: record } = await adminSupabase
-    .from("medical_records")
-    .select("*")
-    .eq("appointment_id", id)
-    .single();
-
-  return NextResponse.json({ ...data, medical_record: record });
+  return NextResponse.json({ ...apptRes.data, medical_record: recordRes.data });
 }
 
 export async function PATCH(
@@ -118,31 +119,31 @@ export async function PATCH(
       } catch { treatmentCost = 0; }
     }
 
-    const { error: upsertError } = await adminSupabase.from("medical_records").upsert({
-      appointment_id: id,
-      patient_id: appointment.patient_id,
-      doctor_id: appointment.doctor.id,
-      diagnosis_notes: parsed.data.diagnosis_notes,
-      treatment_given: parsed.data.treatment_given,
-      medications_prescribed: parsed.data.medications_prescribed,
-      treatment_cost: treatmentCost,
-    }, {
-      onConflict: "appointment_id",
-    });
+    const [upsertRes, doneRes] = await Promise.all([
+      adminSupabase.from("medical_records").upsert({
+        appointment_id: id,
+        patient_id: appointment.patient_id,
+        doctor_id: appointment.doctor.id,
+        diagnosis_notes: parsed.data.diagnosis_notes,
+        treatment_given: parsed.data.treatment_given,
+        medications_prescribed: parsed.data.medications_prescribed,
+        treatment_cost: treatmentCost,
+      }, {
+        onConflict: "appointment_id",
+      }),
+      adminSupabase
+        .from("appointments")
+        .update({ status: "done" })
+        .eq("id", id),
+    ]);
 
-    if (upsertError) {
-      console.error("Failed to upsert medical record", upsertError);
+    if (upsertRes.error) {
+      console.error("Failed to upsert medical record", upsertRes.error);
       return NextResponse.json({ error: "Failed to save medical record" }, { status: 500 });
     }
 
-    // Explicitly update appointment status to "done"
-    const { error: doneError } = await adminSupabase
-      .from("appointments")
-      .update({ status: "done" })
-      .eq("id", id);
-
-    if (doneError) {
-      console.error("Failed to mark appointment as done", doneError);
+    if (doneRes.error) {
+      console.error("Failed to mark appointment as done", doneRes.error);
       return NextResponse.json({ error: "Failed to mark as done" }, { status: 500 });
     }
 

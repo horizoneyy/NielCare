@@ -1,16 +1,28 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 
+interface MedicalRecordCost {
+  treatment_cost?: number | null;
+}
+
+interface AppointmentStatRow {
+  id: string;
+  appointment_date: string;
+  status: string;
+  emergency_level: string;
+  medical_records?: MedicalRecordCost | MedicalRecordCost[] | null;
+}
+
 // Parse actual treatment cost from joined medical_records
-function getActualCost(appointment: any): number {
+function getActualCost(appointment: AppointmentStatRow): number {
   if (!appointment.medical_records) return 0;
-  const records = Array.isArray(appointment.medical_records) 
-    ? appointment.medical_records 
+  const records = Array.isArray(appointment.medical_records)
+    ? appointment.medical_records
     : [appointment.medical_records];
   return records[0]?.treatment_cost || 0;
 }
 
-export async function GET(request: NextRequest) {
+export async function GET() {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -19,15 +31,18 @@ export async function GET(request: NextRequest) {
   }
 
   const adminSupabase = await createAdminClient();
+  const hasOwnerMeta = user.user_metadata?.role === "owner";
 
-  // Jalankan query secara paralel via Promise.all
+  // Jalankan query secara paralel via Promise.all (lewati query users bila role sudah di JWT)
   const [
     userProfileRes,
     patientCountRes,
     doctorCountRes,
     appointmentsRes
   ] = await Promise.all([
-    adminSupabase.from("users").select("role").eq("id", user.id).single(),
+    hasOwnerMeta
+      ? Promise.resolve({ data: { role: "owner" } })
+      : adminSupabase.from("users").select("role").eq("id", user.id).single(),
     adminSupabase.from("users").select("id", { count: "exact", head: true }).eq("role", "patient"),
     adminSupabase.from("doctors").select("id", { count: "exact", head: true }).eq("is_active", true),
     adminSupabase.from("appointments").select("id, appointment_date, status, emergency_level, medical_records(treatment_cost)").order("appointment_date", { ascending: false }),
@@ -38,14 +53,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  const allAppointments = appointmentsRes.data || [];
+  const allAppointments = (appointmentsRes.data || []) as AppointmentStatRow[];
   const patientCount = patientCountRes.count || 0;
   const doctorCount = doctorCountRes.count || 0;
   const totalAppointments = allAppointments.length;
 
-  const doneAppointments = allAppointments.filter(a => a.status === "done");
+  const doneAppointments = allAppointments.filter((a) => a.status === "done");
   const totalRevenue = doneAppointments.reduce(
-    (sum: number, a: any) => sum + getActualCost(a),
+    (sum: number, a: AppointmentStatRow) => sum + getActualCost(a),
     0
   );
 
@@ -81,8 +96,8 @@ export async function GET(request: NextRequest) {
     );
 
     const monthRevenue = monthAppts
-      .filter(a => a.status === "done")
-      .reduce((sum: number, a: any) => sum + getActualCost(a), 0);
+      .filter((a) => a.status === "done")
+      .reduce((sum: number, a: AppointmentStatRow) => sum + getActualCost(a), 0);
 
     monthlyBreakdown.push({
       month: monthStr,

@@ -3,6 +3,7 @@
 import { useState, Suspense } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -18,6 +19,7 @@ type LoginForm = z.infer<typeof loginSchema>;
 
 function LoginFormContent() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const supabase = createClient();
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
@@ -72,6 +74,7 @@ function LoginFormContent() {
         role = profile.role;
       }
 
+      queryClient.clear();
       if (role === "doctor") {
         router.push("/doctor/dashboard");
       } else if (role === "owner") {

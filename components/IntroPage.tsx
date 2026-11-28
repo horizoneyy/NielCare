@@ -2,30 +2,12 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import SplitType from "split-type";
-
-const HeroTooth3D = dynamic(() => import("./HeroTooth3D"), {
-  ssr: false,
-  loading: () => (
-    <div className="relative w-full max-w-[380px] sm:max-w-[430px] h-[340px] sm:h-[420px] flex items-center justify-center animate-tooth-orbit">
-      <Image
-        src="/images/tooth-3d.png"
-        alt="Model Gigi Molar 3D Porselen NielCare Dental"
-        width={436}
-        height={420}
-        priority
-        className="w-full h-auto max-h-[400px] object-contain drop-shadow-[0_22px_32px_rgba(9,31,91,0.18)]"
-      />
-    </div>
-  ),
-});
 import {
   ArrowRight,
   Phone,
@@ -120,7 +102,6 @@ export default function IntroPage() {
   const heroLine2Ref = useRef<HTMLHeadingElement>(null);
   const heroDescRef = useRef<HTMLParagraphElement>(null);
   const heroCtaRef = useRef<HTMLDivElement>(null);
-  const heroToothRef = useRef<HTMLDivElement>(null);
 
   const aboutQuoteRef = useRef<HTMLHeadingElement>(null);
   const servicesTitleRef = useRef<HTMLHeadingElement>(null);
@@ -207,19 +188,6 @@ export default function IntroPage() {
               { opacity: 0, y: 18 },
               { opacity: 1, y: 0, duration: 0.6, ease: "power2.out" },
               "-=0.45"
-            )
-            .fromTo(
-              heroToothRef.current,
-              { opacity: 0, scale: 0.9, y: 26 },
-              {
-                opacity: 1,
-                scale: 1,
-                y: 0,
-                duration: 1.0,
-                ease: "power3.out",
-                clearProps: "transform",
-              },
-              "-=0.65"
             );
         }
 
@@ -753,11 +721,9 @@ export default function IntroPage() {
             </div>
 
             <div
-              ref={heroToothRef}
-              className="lg:col-span-6 flex items-center justify-center lg:justify-end select-none tooth-stage"
-            >
-              <HeroTooth3D />
-            </div>
+              aria-hidden="true"
+              className="hidden lg:block lg:col-span-6 min-h-[260px]"
+            />
           </div>
         </div>
       </section>
