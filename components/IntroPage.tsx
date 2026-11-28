@@ -3,12 +3,29 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import SplitType from "split-type";
+
+const HeroTooth3D = dynamic(() => import("./HeroTooth3D"), {
+  ssr: false,
+  loading: () => (
+    <div className="relative w-full max-w-[380px] sm:max-w-[430px] h-[340px] sm:h-[420px] flex items-center justify-center animate-tooth-orbit">
+      <Image
+        src="/images/tooth-3d.png"
+        alt="Model Gigi Molar 3D Porselen NielCare Dental"
+        width={436}
+        height={420}
+        priority
+        className="w-full h-auto max-h-[400px] object-contain drop-shadow-[0_22px_32px_rgba(9,31,91,0.18)]"
+      />
+    </div>
+  ),
+});
 import {
   ArrowRight,
   Phone,
@@ -739,16 +756,7 @@ export default function IntroPage() {
               ref={heroToothRef}
               className="lg:col-span-6 flex items-center justify-center lg:justify-end select-none tooth-stage"
             >
-              <div className="relative w-full max-w-[380px] sm:max-w-[430px] flex items-center justify-center animate-tooth-orbit">
-                <Image
-                  src="/images/tooth-3d.png"
-                  alt="Model Gigi Molar 3D Porselen NielCare Dental"
-                  width={436}
-                  height={420}
-                  priority
-                  className="w-full h-auto max-h-[420px] object-contain drop-shadow-[0_22px_32px_rgba(9,31,91,0.18)]"
-                />
-              </div>
+              <HeroTooth3D />
             </div>
           </div>
         </div>
