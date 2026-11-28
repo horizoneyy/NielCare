@@ -37,12 +37,11 @@ function LoginFormContent() {
 
     try {
       const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
-        email: data.email.trim(),
+        email: data.email.trim().toLowerCase(),
         password: data.password,
       });
 
       if (authError) {
-        console.error("[Login authError]", authError);
         setError("Email atau kata sandi salah. Periksa kembali kredensial Anda.");
         setLoading(false);
         return;
@@ -81,7 +80,7 @@ function LoginFormContent() {
         router.push("/patient/dashboard");
       }
     } catch (err) {
-      console.error("[Login Error]", err);
+      console.warn("[Login Error]", err instanceof Error ? err.message : "Unknown error");
       setError("Terjadi gangguan sistem. Silakan coba beberapa saat lagi.");
       setLoading(false);
     }
