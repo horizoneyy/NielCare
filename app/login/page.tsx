@@ -181,16 +181,6 @@ function LoginFormContent() {
               )}
             </button>
           </form>
-
-          <div className="mt-6 pt-5 border-t border-[#CBE0F1] flex flex-wrap items-center justify-between gap-2 text-xs text-[#475569]">
-            <span>Pasien masuk atau daftar cepat via WhatsApp?</span>
-            <Link
-              href="/register"
-              className="font-bold text-[#3B63A8] hover:text-[#091F5B] transition-colors"
-            >
-              Daftar / Masuk Pasien →
-            </Link>
-          </div>
         </div>
       </div>
     </div>
