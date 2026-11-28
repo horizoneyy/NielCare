@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Sidebar } from "@/components/shared/Sidebar";
+import { useState } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -62,8 +62,7 @@ const SPECIALIZATION_LABELS: Record<string, string> = {
 };
 
 export default function OwnerDoctorsPage() {
-  const [doctors, setDoctors] = useState<Doctor[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -83,40 +82,22 @@ export default function OwnerDoctorsPage() {
     years_experience: "3",
   });
 
-  const fetchDoctors = async () => {
-    try {
+  const { data: doctors = [], isLoading: loading } = useQuery<Doctor[]>({
+    queryKey: ["owner-doctors"],
+    queryFn: async () => {
       const res = await fetch("/api/doctors");
-      if (res.ok) {
-        const data = await res.json();
-        setDoctors(Array.isArray(data) ? data : data?.doctors || []);
-      }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  };
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : data?.doctors || [];
+    },
+  });
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/doctors")
-      .then(async (res) => {
-        if (!res.ok) return null;
-        return res.json();
-      })
-      .then((data) => {
-        if (active && data) {
-          setDoctors(Array.isArray(data) ? data : data?.doctors || []);
-        }
-      })
-      .catch((err) => console.error(err))
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const fetchDoctors = async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["owner-doctors"] }),
+      queryClient.invalidateQueries({ queryKey: ["owner-stats"] }),
+    ]);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,38 +163,29 @@ export default function OwnerDoctorsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
-          <div className="h-14 bg-white rounded-2xl border border-[#BAD6EB]" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="h-44 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-44 bg-white rounded-2xl border border-[#BAD6EB]" />
-          </div>
-        </main>
-      </div>
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
+        <div className="h-14 bg-white rounded-2xl border border-[#BAD6EB]" />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="h-44 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-44 bg-white rounded-2xl border border-[#BAD6EB]" />
+        </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* TOP HEADER & ADD DOCTOR DIALOG */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CBE0F1] pb-5">
-          <div>
-            <span className="text-xs font-medium text-[#475569] block mb-1">
-              Portal Pemilik &nbsp;/&nbsp; Manajemen Dokter
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#091F5B] tracking-tight flex items-center gap-2.5">
-              <Stethoscope className="w-7 h-7 text-[#3B63A8]" />
-              <span>Manajemen Tim Dokter</span>
-            </h1>
-            <p className="text-sm text-[#475569] mt-1">
-              Kelola profil dokter gigi spesialis serta buat kredensial masuk portal dokter.
-            </p>
-          </div>
+    <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* TOP HEADER & ADD DOCTOR DIALOG */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CBE0F1] pb-5">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#091F5B] tracking-tight flex items-center gap-2.5">
+            <Stethoscope className="w-7 h-7 text-[#3B63A8]" />
+            <span>Manajemen Tim Dokter</span>
+          </h1>
+          <p className="text-sm text-[#475569] mt-1">
+            Kelola profil dokter gigi spesialis serta buat kredensial masuk dokter.
+          </p>
+        </div>
 
           <Dialog open={modalOpen} onOpenChange={setModalOpen}>
             <DialogTrigger asChild>
@@ -516,6 +488,5 @@ export default function OwnerDoctorsPage() {
           </div>
         )}
       </main>
-    </div>
   );
 }

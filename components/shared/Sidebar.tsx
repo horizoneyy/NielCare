@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { User } from "@/types";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -23,95 +24,94 @@ import {
   X,
 } from "lucide-react";
 
+const ROLE_LINKS: Record<
+  string,
+  { label: string; href: string; icon: React.ElementType }[]
+> = {
+  patient: [
+    { label: "Ringkasan", href: "/patient/dashboard", icon: LayoutDashboard },
+    { label: "Pesan Janji AI", href: "/patient/book", icon: CalendarPlus },
+    { label: "Janji Temu Saya", href: "/patient/appointments", icon: Calendar },
+    { label: "Profil Saya", href: "/patient/profile", icon: UserIcon },
+  ],
+  doctor: [
+    { label: "Ringkasan & Antrean", href: "/doctor/dashboard", icon: LayoutDashboard },
+    { label: "Daftar Janji Pasien", href: "/doctor/appointments", icon: Calendar },
+    { label: "Jadwal Harian", href: "/doctor/schedule", icon: Clock },
+    { label: "Jam Praktik & Slot", href: "/doctor/availability", icon: CalendarCheck },
+    { label: "Direktori Pasien", href: "/doctor/patients", icon: Users },
+  ],
+  owner: [
+    { label: "Analitik Klinik", href: "/owner/dashboard", icon: LayoutDashboard },
+    { label: "Manajemen Dokter", href: "/owner/doctors", icon: Stethoscope },
+    { label: "Laporan Keuangan", href: "/owner/reports", icon: BarChart3 },
+  ],
+};
+
 export function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const supabase = createClient();
-  const [user, setUser] = useState<User | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-  useEffect(() => {
-    let isMounted = true;
-    async function getUser() {
-      if (user) return;
+  const inferredRole = pathname.startsWith("/owner")
+    ? "owner"
+    : pathname.startsWith("/doctor")
+    ? "doctor"
+    : "patient";
 
+  const { data: user } = useQuery<User | null>({
+    queryKey: ["sidebar-user", inferredRole],
+    staleTime: 5 * 60 * 1000,
+    gcTime: 10 * 60 * 1000,
+    queryFn: async () => {
+      // Baca sesi lokal terlebih dahulu (<1ms) untuk menghindari round-trip auth berulang
       const {
-        data: { user: authUser },
-      } = await supabase.auth.getUser();
-      if (authUser && isMounted) {
-        const pathRole = pathname.startsWith("/owner")
-          ? "owner"
-          : pathname.startsWith("/doctor")
-          ? "doctor"
-          : "patient";
+        data: { session },
+      } = await supabase.auth.getSession();
 
-        const initialUser: User = {
-          id: authUser.id,
-          email: authUser.email || "",
-          username: authUser.email?.split("@")[0] || "user",
-          role: authUser.user_metadata?.role || pathRole,
-          full_name:
-            authUser.user_metadata?.full_name ||
-            authUser.email?.split("@")[0] ||
-            "Pengguna",
-          is_active: true,
-          created_at: new Date().toISOString(),
-        };
-        setUser(initialUser);
+      const authUser = session?.user;
+      if (!authUser) return null;
 
-        const { data } = await supabase
-          .from("users")
-          .select("*")
-          .eq("id", authUser.id)
-          .single();
+      const { data } = await supabase
+        .from("users")
+        .select("id, email, username, role, full_name, phone, is_active, created_at")
+        .eq("id", authUser.id)
+        .maybeSingle();
 
-        if (data && isMounted) {
-          setUser(data as User);
-        }
-      }
-    }
-    getUser();
-    return () => {
-      isMounted = false;
-    };
-  }, [pathname]);
+      if (data) return data as User;
+
+      return {
+        id: authUser.id,
+        email: authUser.email || "",
+        username: authUser.email?.split("@")[0] || "user",
+        role: authUser.user_metadata?.role || inferredRole,
+        full_name:
+          authUser.user_metadata?.full_name ||
+          authUser.email?.split("@")[0] ||
+          "Pengguna",
+        phone: authUser.user_metadata?.phone || undefined,
+        is_active: true,
+        created_at: new Date().toISOString(),
+      };
+    },
+  });
 
   const handleLogout = async () => {
+    queryClient.clear();
     await supabase.auth.signOut();
     router.push("/");
     router.refresh();
   };
 
-  const roleLinks: Record<
-    string,
-    { label: string; href: string; icon: React.ElementType }[]
-  > = {
-    patient: [
-      { label: "Ringkasan", href: "/patient/dashboard", icon: LayoutDashboard },
-      { label: "Pesan Janji AI", href: "/patient/book", icon: CalendarPlus },
-      { label: "Janji Temu Saya", href: "/patient/appointments", icon: Calendar },
-      { label: "Profil Saya", href: "/patient/profile", icon: UserIcon },
-    ],
-    doctor: [
-      { label: "Ringkasan & Antrean", href: "/doctor/dashboard", icon: LayoutDashboard },
-      { label: "Daftar Janji Pasien", href: "/doctor/appointments", icon: Calendar },
-      { label: "Jadwal Harian", href: "/doctor/schedule", icon: Clock },
-      { label: "Jam Praktik & Slot", href: "/doctor/availability", icon: CalendarCheck },
-      { label: "Direktori Pasien", href: "/doctor/patients", icon: Users },
-    ],
-    owner: [
-      { label: "Analitik Klinik", href: "/owner/dashboard", icon: LayoutDashboard },
-      { label: "Manajemen Dokter", href: "/owner/doctors", icon: Stethoscope },
-      { label: "Laporan Keuangan", href: "/owner/reports", icon: BarChart3 },
-    ],
-  };
-
-  const links = user ? roleLinks[user.role] || [] : [];
+  const activeRole = user?.role || inferredRole;
+  const links = ROLE_LINKS[activeRole] || [];
 
   const sectionLabel =
-    user?.role === "owner"
+    activeRole === "owner"
       ? "Menu Pemilik Klinik"
-      : user?.role === "doctor"
+      : activeRole === "doctor"
       ? "Menu Dokter"
       : "Menu Pasien";
 
@@ -136,7 +136,7 @@ export function Sidebar() {
       {/* MOBILE NAVBAR HEADER */}
       <div className="md:hidden sticky top-0 z-40 w-full border-b border-[#BAD6EB] bg-white/95 backdrop-blur-md px-4 h-16 flex items-center justify-between">
         <Link
-          href={user ? `/${user.role}/dashboard` : "/login"}
+          href={`/${activeRole}/dashboard`}
           className="flex items-center"
         >
           <span className="font-heading text-lg font-extrabold tracking-tight text-[#091F5B]">
@@ -162,7 +162,7 @@ export function Sidebar() {
         <div>
           <div className="h-16 flex items-center justify-between px-6 border-b border-[#CBE0F1]">
             <Link
-              href={user ? `/${user.role}/dashboard` : "/login"}
+              href={`/${activeRole}/dashboard`}
               className="flex items-center group"
               onClick={() => setMobileMenuOpen(false)}
             >
@@ -198,6 +198,7 @@ export function Sidebar() {
                 <Link
                   key={link.href}
                   href={link.href}
+                  prefetch
                   onClick={() => setMobileMenuOpen(false)}
                   className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 ${
                     isActive
@@ -218,8 +219,8 @@ export function Sidebar() {
         </div>
 
         {/* Sidebar Footer (User Profile & Logout) */}
-        {user && (
-          <div className="p-4 border-t border-[#CBE0F1] bg-[#F6F6F6]/70">
+        <div className="p-4 border-t border-[#CBE0F1] bg-[#F6F6F6]/70">
+          {user && (
             <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#F6F6F6] border border-[#CBE0F1] mb-2.5">
               <div className="relative">
                 <Avatar className="h-9 w-9 border border-[#BAD6EB]">
@@ -244,18 +245,18 @@ export function Sidebar() {
                 </p>
               </div>
             </div>
+          )}
 
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full justify-center gap-2 text-[#9E333E] hover:text-[#7F2932] hover:bg-[#F5E0E2] bg-[#FBF0F1] border border-[#E9B3B8] rounded-xl text-xs font-semibold cursor-pointer h-9 transition-colors"
-              onClick={handleLogout}
-            >
-              <LogOut className="w-3.5 h-3.5" />
-              <span>Keluar Akun</span>
-            </Button>
-          </div>
-        )}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full justify-center gap-2 text-[#9E333E] hover:text-[#7F2932] hover:bg-[#F5E0E2] bg-[#FBF0F1] border border-[#E9B3B8] rounded-xl text-xs font-semibold cursor-pointer h-9 transition-colors"
+            onClick={handleLogout}
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Keluar Akun</span>
+          </Button>
+        </div>
       </aside>
 
       {/* Overlay for mobile drawer */}

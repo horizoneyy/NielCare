@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { AppointmentCard } from "@/components/shared/AppointmentCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,42 +13,34 @@ import { formatDate } from "@/lib/utils/formatters";
 
 export default function DoctorSchedulePage() {
   const supabase = createClient();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
   const [selectedDate, setSelectedDate] = useState(
     () => new Date().toISOString().split("T")[0]
   );
 
-  useEffect(() => {
-    async function fetchSchedule() {
-      setLoading(true);
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) return;
-        const { data: doctor } = await supabase
-          .from("doctors")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-        if (!doctor) return;
-        const { data } = await supabase
-          .from("appointments")
-          .select(`*, patient:users!appointments_patient_id_fkey(*)`)
-          .eq("doctor_id", doctor.id)
-          .eq("appointment_date", selectedDate)
-          .in("status", ["pending", "approved"])
-          .order("slot_time", { ascending: true });
-        if (data) setAppointments(data as Appointment[]);
-      } catch (err) {
-        console.error("Gagal memuat jadwal:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchSchedule();
-  }, [selectedDate]);
+  const { data: appointments = [], isLoading: loading } = useQuery<Appointment[]>({
+    queryKey: ["doctor-schedule", selectedDate],
+    queryFn: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) return [];
+      const { data: doctor } = await supabase
+        .from("doctors")
+        .select("id")
+        .eq("user_id", user.id)
+        .single();
+      if (!doctor) return [];
+      const { data } = await supabase
+        .from("appointments")
+        .select(`*, patient:users!appointments_patient_id_fkey(*)`)
+        .eq("doctor_id", doctor.id)
+        .eq("appointment_date", selectedDate)
+        .in("status", ["pending", "approved"])
+        .order("slot_time", { ascending: true });
+      return (data || []) as Appointment[];
+    },
+  });
 
   const todayStr = useMemo(() => new Date().toISOString().split("T")[0], []);
 
@@ -62,20 +54,14 @@ export default function DoctorSchedulePage() {
   const approvedCount = appointments.filter((a) => a.status === "approved").length;
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
-          <div>
-            <span className="text-xs font-semibold text-[#475569] block mb-1">
-              Portal Dokter / Jadwal Praktik Harian
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
-              Linimasa Konsultasi Harian
-            </h1>
-          </div>
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+            Linimasa Konsultasi Harian
+          </h1>
+        </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="flex items-center gap-1 bg-white border border-[#BAD6EB] rounded-full px-2 py-1">
@@ -193,6 +179,5 @@ export default function DoctorSchedulePage() {
           )}
         </div>
       </main>
-    </div>
   );
 }

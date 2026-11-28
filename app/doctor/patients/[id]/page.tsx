@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { AppointmentCard } from "@/components/shared/AppointmentCard";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,72 +14,62 @@ import { ArrowLeft, Mail, Phone, Calendar, HeartPulse, Clock } from "lucide-reac
 export default function DoctorPatientDetailPage() {
   const { id } = useParams();
   const supabase = createClient();
-  const [patient, setPatient] = useState<User | null>(null);
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) return;
-        const { data: doctor } = await supabase
-          .from("doctors")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-        if (!doctor) return;
-        const { data: p } = await supabase
-          .from("users")
-          .select("*")
-          .eq("id", id)
-          .single();
-        if (p) setPatient(p as User);
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ["doctor-patient-detail", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) return { patient: null as User | null, appointments: [] as Appointment[] };
+
+      const [doctorRes, patientRes] = await Promise.all([
+        supabase.from("doctors").select("id").eq("user_id", user.id).single(),
+        supabase.from("users").select("*").eq("id", id).single(),
+      ]);
+
+      const doctor = doctorRes.data;
+      let appointments: Appointment[] = [];
+      if (doctor) {
         const { data: appts } = await supabase
           .from("appointments")
-          .select(`*`)
+          .select("*")
           .eq("patient_id", id as string)
           .eq("doctor_id", doctor.id)
           .order("appointment_date", { ascending: false });
-        if (appts) setAppointments(appts as Appointment[]);
-      } catch (err) {
-        console.error("Gagal memuat rekam pasien:", err);
-      } finally {
-        setLoading(false);
+        appointments = (appts || []) as Appointment[];
       }
-    }
-    fetchData();
-  }, [id]);
+
+      return {
+        patient: (patientRes.data as User) || null,
+        appointments,
+      };
+    },
+  });
+
+  const patient = data?.patient || null;
+  const appointments = data?.appointments || [];
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
-          <div className="h-44 bg-white rounded-3xl border border-[#BAD6EB] mb-6" />
-          <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
-        </main>
-      </div>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
+        <div className="h-44 bg-white rounded-3xl border border-[#BAD6EB] mb-6" />
+        <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
-          <div>
-            <span className="text-xs font-semibold text-[#475569] block mb-1">
-              Portal Dokter / Profil Pasien &amp; Riwayat Rekam Medis
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
-              {patient?.full_name || "Profil Pasien"} — Identitas &amp; Riwayat Klinis
-            </h1>
-          </div>
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+            {patient?.full_name || "Profil Pasien"} — Identitas &amp; Riwayat Klinis
+          </h1>
+        </div>
 
           <Link href="/doctor/patients">
             <Button variant="outline" size="sm" className="rounded-full h-10 px-4">
@@ -217,6 +206,5 @@ export default function DoctorPatientDetailPage() {
           )}
         </div>
       </main>
-    </div>
   );
 }

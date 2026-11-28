@@ -391,7 +391,7 @@ export default function IntroPage() {
       splits.forEach((s) => {
         try {
           s.revert();
-        } catch {}
+        } catch { }
       });
       gsap.ticker.remove(updateTicker);
       lenis.destroy();
@@ -621,11 +621,10 @@ export default function IntroPage() {
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className={`relative py-1 cursor-pointer transition-colors duration-200 ${
-                  activeSection === item.id
-                    ? "text-[#3B63A8] font-bold"
-                    : "text-[#091F5B] hover:text-[#3B63A8]"
-                }`}
+                className={`relative py-1 cursor-pointer transition-colors duration-200 ${activeSection === item.id
+                  ? "text-[#3B63A8] font-bold"
+                  : "text-[#091F5B] hover:text-[#3B63A8]"
+                  }`}
               >
                 <span>{item.label}</span>
                 {activeSection === item.id && (
@@ -640,7 +639,7 @@ export default function IntroPage() {
               href="/login"
               className="inline-flex items-center justify-center bg-[#091F5B] hover:bg-[#112B70] text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-full transition-all duration-200 shadow-xs active:scale-95"
             >
-              <span>Masuk Staf / Dokter</span>
+              <span>Masuk Pihak Klinik</span>
             </Link>
           </div>
 
@@ -661,11 +660,10 @@ export default function IntroPage() {
                 key={item.id}
                 type="button"
                 onClick={() => scrollToSection(item.id)}
-                className={`w-full text-left block px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors cursor-pointer ${
-                  activeSection === item.id
-                    ? "text-[#3B63A8] bg-[#EDF4FB] font-bold"
-                    : "text-[#091F5B] hover:bg-[#F6F6F6]"
-                }`}
+                className={`w-full text-left block px-3.5 py-2.5 text-sm font-semibold rounded-xl transition-colors cursor-pointer ${activeSection === item.id
+                  ? "text-[#3B63A8] bg-[#EDF4FB] font-bold"
+                  : "text-[#091F5B] hover:bg-[#F6F6F6]"
+                  }`}
               >
                 {item.label}
               </button>
@@ -675,7 +673,7 @@ export default function IntroPage() {
                 href="/login"
                 className="w-full flex items-center justify-center bg-[#091F5B] hover:bg-[#112B70] text-white text-xs font-semibold py-3 rounded-2xl shadow-xs"
               >
-                <span>Masuk Staf / Dokter</span>
+                <span>Masuk Pihak Klinik</span>
               </Link>
             </div>
           </div>
@@ -734,7 +732,7 @@ export default function IntroPage() {
               ref={heroToothRef}
               className="lg:col-span-6 flex items-center justify-center lg:justify-end select-none"
             >
-              <div className="relative w-full max-w-[380px] sm:max-w-[430px] flex items-center justify-center animate-float">
+              <div className="relative w-full max-w-[380px] sm:max-w-[430px] flex items-center justify-center animate-tooth-orbit">
                 <Image
                   src="/images/tooth-3d.png"
                   alt="Model Gigi Molar 3D Porselen NielCare Dental"
@@ -923,11 +921,10 @@ export default function IntroPage() {
                     setFormError("");
                     setFormSuccess("");
                   }}
-                  className={`py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                    patientTab === "new"
-                      ? "bg-[#091F5B] text-white shadow-xs"
-                      : "text-[#091F5B] hover:bg-[#EDF4FB]"
-                  }`}
+                  className={`py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${patientTab === "new"
+                    ? "bg-[#091F5B] text-white shadow-xs"
+                    : "text-[#091F5B] hover:bg-[#EDF4FB]"
+                    }`}
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>+ Pasien Baru</span>
@@ -940,11 +937,10 @@ export default function IntroPage() {
                     setFormError("");
                     setFormSuccess("");
                   }}
-                  className={`py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
-                    patientTab === "existing"
-                      ? "bg-[#091F5B] text-white shadow-xs"
-                      : "text-[#091F5B] hover:bg-[#EDF4FB]"
-                  }`}
+                  className={`py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${patientTab === "existing"
+                    ? "bg-[#091F5B] text-white shadow-xs"
+                    : "text-[#091F5B] hover:bg-[#EDF4FB]"
+                    }`}
                 >
                   <UserCheck className="w-3.5 h-3.5" />
                   <span>✓ Pasien Lama [Cukup No HP]</span>
@@ -976,7 +972,7 @@ export default function IntroPage() {
                       required
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="Contoh: Siti Nurhaliza"
+                      placeholder="Contoh: Andi Daniel"
                       className="w-full px-4 py-3 rounded-xl text-xs sm:text-sm bg-[#F6F6F6] border border-[#BAD6EB] focus:outline-none focus:border-[#3B63A8] focus:ring-2 focus:ring-[#3B63A8]/20 focus:bg-white transition-all text-[#091F5B]"
                     />
                   </div>

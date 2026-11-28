@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Sidebar } from "@/components/shared/Sidebar";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/utils/formatters";
@@ -25,74 +24,48 @@ interface MonthlyStats {
   appointments: number;
 }
 
+const EMPTY_OWNER_STATS = {
+  totalRevenue: 0,
+  totalPatients: 0,
+  totalAppointments: 0,
+  totalDoctors: 0,
+  monthlyBreakdown: [] as MonthlyStats[],
+  priorityBreakdown: {
+    critical: 0,
+    moderate: 0,
+    routine: 0,
+  },
+};
+
 export default function OwnerDashboard() {
-  const [stats, setStats] = useState({
-    totalRevenue: 0,
-    totalPatients: 0,
-    totalAppointments: 0,
-    totalDoctors: 0,
-    monthlyBreakdown: [] as MonthlyStats[],
-    priorityBreakdown: {
-      critical: 0,
-      moderate: 0,
-      routine: 0,
+  const { data, isLoading, isFetching, refetch } = useQuery({
+    queryKey: ["owner-stats"],
+    queryFn: async () => {
+      const res = await fetch("/api/owner/stats");
+      const json = await res.json();
+      if (!res.ok || json?.error) throw new Error(json?.error || "Gagal memuat statistik");
+      return json as typeof EMPTY_OWNER_STATS;
     },
   });
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
 
-  const fetchStats = async (isManual = false) => {
-    if (isManual) setRefreshing(true);
-    try {
-      const res = await fetch("/api/owner/stats");
-      const data = await res.json();
-      if (data && !data.error) {
-        setStats(data);
-      }
-    } catch (err) {
-      console.error("Failed to fetch owner stats:", err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+  const stats = data || EMPTY_OWNER_STATS;
+  const refreshing = isFetching && !isLoading;
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/owner/stats")
-      .then((res) => res.json())
-      .then((data) => {
-        if (active && data && !data.error) {
-          setStats(data);
-        }
-      })
-      .catch((err) => console.error("Failed to fetch owner stats:", err))
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  if (loading) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
-          <div className="h-44 bg-[#091F5B]/15 rounded-3xl" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-32 bg-[#BAD6EB]/55 rounded-2xl border border-[#6F96D1]" />
-          </div>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="h-72 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-72 bg-white rounded-2xl border border-[#BAD6EB]" />
-          </div>
-        </main>
-      </div>
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
+        <div className="h-44 bg-[#091F5B]/15 rounded-3xl" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-32 bg-[#BAD6EB]/55 rounded-2xl border border-[#6F96D1]" />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="h-72 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-72 bg-white rounded-2xl border border-[#BAD6EB]" />
+        </div>
+      </main>
     );
   }
 
@@ -106,38 +79,29 @@ export default function OwnerDashboard() {
   const hasMonthlyData = stats.monthlyBreakdown.length > 0;
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
+    <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* TOP HEADER BAR */}
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => refetch()}
+          disabled={refreshing}
+          className="rounded-full border-[#BAD6EB] bg-white text-[#091F5B] hover:bg-[#EDF4FB] gap-2 h-10 px-4 text-xs font-semibold"
+        >
+          <RefreshCw
+            className={`w-3.5 h-3.5 text-[#3B63A8] ${refreshing ? "animate-spin" : ""}`}
+          />
+          <span>{refreshing ? "Memperbarui..." : "Perbarui Data"}</span>
+        </Button>
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* TOP HEADER BAR */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span className="text-xs sm:text-sm font-medium text-[#475569]">
-            Portal Pemilik &nbsp;/&nbsp; Analitik Klinik &amp; Ringkasan Eksekutif
-          </span>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fetchStats(true)}
-              disabled={refreshing}
-              className="rounded-full border-[#BAD6EB] bg-white text-[#091F5B] hover:bg-[#EDF4FB] gap-2 h-10 px-4 text-xs font-semibold"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 text-[#3B63A8] ${refreshing ? "animate-spin" : ""}`}
-              />
-              <span>{refreshing ? "Memperbarui..." : "Perbarui Data"}</span>
-            </Button>
-
-            <Link href="/owner/doctors">
-              <Button className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full text-xs h-10 px-5 shadow-xs gap-1.5">
-                <Plus className="w-3.5 h-3.5" />
-                <span>Daftarkan Dokter</span>
-              </Button>
-            </Link>
-          </div>
-        </div>
+        <Link href="/owner/doctors">
+          <Button className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full text-xs h-10 px-5 shadow-xs gap-1.5">
+            <Plus className="w-3.5 h-3.5" />
+            <span>Daftarkan Dokter</span>
+          </Button>
+        </Link>
+      </div>
 
         {/* SOLID MIDNIGHT NAVY EXECUTIVE HERO */}
         <div className="rounded-3xl bg-[#091F5B] border border-[#3B63A8] text-white p-6 sm:p-8 shadow-sm">
@@ -474,6 +438,5 @@ export default function OwnerDashboard() {
           </Card>
         </div>
       </main>
-    </div>
   );
 }

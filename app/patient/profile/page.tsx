@@ -1,8 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/utils/formatters";
 import type { User } from "@/types";
@@ -10,57 +9,45 @@ import { User as UserIcon, Phone, Calendar, ShieldCheck, CheckCircle2 } from "lu
 
 export default function PatientProfilePage() {
   const supabase = createClient();
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchProfile() {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
-        if (!authUser) return;
-        const { data } = await supabase
-          .from("users")
-          .select("*")
-          .eq("id", authUser.id)
-          .single();
-        if (data) {
-          setUser(data as User);
-        } else {
-          setUser({
-            id: authUser.id,
-            email: authUser.email || "",
-            username:
-              authUser.user_metadata?.phone ||
-              authUser.email?.split("@")[0] ||
-              "user",
-            full_name: authUser.user_metadata?.full_name || "Pasien",
-            phone: authUser.user_metadata?.phone || "",
-            gender: "male",
-            role: "patient",
-            is_active: true,
-            created_at: new Date().toISOString(),
-          });
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchProfile();
-  }, []);
+  const { data: user = null, isLoading: loading } = useQuery<User | null>({
+    queryKey: ["patient-profile"],
+    staleTime: 5 * 60 * 1000,
+    queryFn: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const authUser = session?.user;
+      if (!authUser) return null;
+      const { data } = await supabase
+        .from("users")
+        .select("*")
+        .eq("id", authUser.id)
+        .single();
+      if (data) return data as User;
+      return {
+        id: authUser.id,
+        email: authUser.email || "",
+        username:
+          authUser.user_metadata?.phone ||
+          authUser.email?.split("@")[0] ||
+          "user",
+        full_name: authUser.user_metadata?.full_name || "Pasien",
+        phone: authUser.user_metadata?.phone || "",
+        gender: "male",
+        role: "patient",
+        is_active: true,
+        created_at: new Date().toISOString(),
+      };
+    },
+  });
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-16 bg-[#E2E8F0] rounded-3xl mb-6" />
-          <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB] p-8" />
-        </main>
-      </div>
+      <main className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-16 bg-[#E2E8F0] rounded-3xl mb-6" />
+        <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB] p-8" />
+      </main>
     );
   }
 
@@ -73,18 +60,12 @@ export default function PatientProfilePage() {
     : "-";
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        <div className="pb-5 border-b border-[#CBE0F1]">
-          <span className="text-xs font-semibold text-[#475569] block mb-1">
-            Portal Pasien / Identitas &amp; Profil Kesehatan Pribadi
-          </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
-            Profil &amp; Identitas Pasien Terverifikasi
-          </h1>
-        </div>
+    <main className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="pb-5 border-b border-[#CBE0F1]">
+        <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+          Profil &amp; Identitas Pasien Terverifikasi
+        </h1>
+      </div>
 
         {/* Kartu Profil */}
         <div className="bg-white rounded-3xl border border-[#BAD6EB] shadow-2xs overflow-hidden">
@@ -208,6 +189,5 @@ export default function PatientProfilePage() {
           </a>
         </div>
       </main>
-    </div>
   );
 }

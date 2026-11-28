@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { AppointmentCard } from "@/components/shared/AppointmentCard";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -13,30 +13,21 @@ import { CalendarPlus, Calendar, History, Search, Smile, X } from "lucide-react"
 
 export default function PatientAppointmentsPage() {
   const supabase = createClient();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    async function fetchAppointments() {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) return;
-        const res = await fetch(`/api/appointments?patient_id=${user.id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setAppointments(data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchAppointments();
-  }, []);
+  const { data: appointments = [], isLoading: loading } = useQuery<Appointment[]>({
+    queryKey: ["patient-appointments"],
+    queryFn: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) return [];
+      const res = await fetch(`/api/appointments?patient_id=${user.id}`);
+      if (!res.ok) return [];
+      return (await res.json()) as Appointment[];
+    },
+  });
 
   const filteredAppointments = useMemo(() => {
     if (!searchQuery.trim()) return appointments;
@@ -51,17 +42,14 @@ export default function PatientAppointmentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-16 bg-[#E2E8F0] rounded-3xl mb-6" />
-          <div className="h-12 bg-[#E2E8F0] rounded-2xl w-72 mb-6" />
-          <div className="space-y-4">
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-          </div>
-        </main>
-      </div>
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-16 bg-[#E2E8F0] rounded-3xl mb-6" />
+        <div className="h-12 bg-[#E2E8F0] rounded-2xl w-72 mb-6" />
+        <div className="space-y-4">
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+        </div>
+      </main>
     );
   }
 
@@ -73,20 +61,14 @@ export default function PatientAppointmentsPage() {
   );
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold text-[#475569] block">
-              Portal Pasien / Daftar Janji Temu &amp; Riwayat Medis
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
-              Janji Temu &amp; Riwayat Konsultasi
-            </h1>
-          </div>
+    <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Header Section */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+            Janji Temu &amp; Riwayat Konsultasi
+          </h1>
+        </div>
 
           <Link href="/patient/book">
             <Button className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full text-xs h-11 px-5 shadow-xs inline-flex items-center gap-2">
@@ -200,6 +182,5 @@ export default function PatientAppointmentsPage() {
           </TabsContent>
         </Tabs>
       </main>
-    </div>
   );
 }

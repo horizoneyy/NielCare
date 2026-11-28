@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { AppointmentCard } from "@/components/shared/AppointmentCard";
 import { Button } from "@/components/ui/button";
 import type { Appointment } from "@/types";
@@ -17,128 +16,116 @@ import {
   Stethoscope,
 } from "lucide-react";
 
+const EMPTY_DOCTOR_STATS = {
+  todayAppointments: 0,
+  pendingAppointments: 0,
+  totalPatients: 0,
+  completedThisMonth: 0,
+  earningsThisMonth: 0,
+};
+
 export default function DoctorDashboard() {
   const supabase = createClient();
-  const [todayList, setTodayList] = useState<Appointment[]>([]);
-  const [doctorName, setDoctorName] = useState("Dokter");
-  const [stats, setStats] = useState({
-    todayAppointments: 0,
-    pendingAppointments: 0,
-    totalPatients: 0,
-    completedThisMonth: 0,
-    earningsThisMonth: 0,
-  });
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) return;
-
-        if (user.user_metadata?.full_name) {
-          setDoctorName(user.user_metadata.full_name);
-        }
-
-        const { data: profile } = await supabase
-          .from("users")
-          .select("full_name")
-          .eq("id", user.id)
-          .single();
-        if (profile?.full_name) setDoctorName(profile.full_name);
-
-        const { data: doctor } = await supabase
-          .from("doctors")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-
-        if (!doctor) return;
-
-        const todayStr = new Date().toISOString().split("T")[0];
-
-        const [apptsRes, statsRes] = await Promise.all([
-          fetch(`/api/appointments?doctor_id=${doctor.id}&appointment_date=${todayStr}`),
-          fetch("/api/doctor/stats"),
-        ]);
-
-        if (apptsRes.ok) {
-          const apptData = await apptsRes.json();
-          setTodayList(apptData);
-        }
-
-        if (statsRes.ok) {
-          const s = await statsRes.json();
-          setStats({
-            todayAppointments: s.todayAppointments,
-            pendingAppointments: s.pendingAppointments,
-            totalPatients: s.totalPatients,
-            completedThisMonth: s.completedThisMonth,
-            earningsThisMonth: s.earningsThisMonth,
-          });
-        }
-      } catch (err) {
-        console.error("[Doctor Dashboard Fetch Error]", err);
-      } finally {
-        setLoading(false);
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ["doctor-dashboard"],
+    queryFn: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) {
+        return {
+          doctorName: "Dokter",
+          todayList: [] as Appointment[],
+          stats: EMPTY_DOCTOR_STATS,
+        };
       }
-    }
-    fetchData();
-  }, []);
+
+      const todayStr = new Date().toISOString().split("T")[0];
+
+      // Paralelisasi: ambil profil, doctor.id, dan /api/doctor/stats bersamaan
+      const [profileRes, doctorRes, statsRes] = await Promise.all([
+        user.user_metadata?.full_name
+          ? Promise.resolve({ data: { full_name: user.user_metadata.full_name as string } })
+          : supabase.from("users").select("full_name").eq("id", user.id).single(),
+        supabase.from("doctors").select("id").eq("user_id", user.id).single(),
+        fetch("/api/doctor/stats"),
+      ]);
+
+      const doctorName =
+        profileRes.data?.full_name ||
+        (user.user_metadata?.full_name as string) ||
+        "Dokter";
+
+      const statsJson = statsRes.ok ? await statsRes.json() : null;
+      const stats = statsJson
+        ? {
+            todayAppointments: statsJson.todayAppointments || 0,
+            pendingAppointments: statsJson.pendingAppointments || 0,
+            totalPatients: statsJson.totalPatients || 0,
+            completedThisMonth: statsJson.completedThisMonth || 0,
+            earningsThisMonth: statsJson.earningsThisMonth || 0,
+          }
+        : EMPTY_DOCTOR_STATS;
+
+      let todayList: Appointment[] = [];
+      if (doctorRes.data?.id) {
+        const apptsRes = await fetch(
+          `/api/appointments?doctor_id=${doctorRes.data.id}&date=${todayStr}`
+        );
+        if (apptsRes.ok) {
+          todayList = (await apptsRes.json()) as Appointment[];
+        }
+      }
+
+      return { doctorName, todayList, stats };
+    },
+  });
+
+  const doctorName = data?.doctorName || "Dokter";
+  const todayList = data?.todayList || [];
+  const stats = data?.stats || EMPTY_DOCTOR_STATS;
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-36 bg-[#E2E8F0] rounded-3xl mb-6" />
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
-            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-28 bg-[#FEF7E6] rounded-2xl border border-[#F2D18A]" />
-            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-28 bg-[#BAD6EB]/60 rounded-2xl border border-[#6F96D1]" />
-          </div>
-          <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
-        </main>
-      </div>
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-36 bg-[#E2E8F0] rounded-3xl mb-6" />
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-5 mb-6">
+          <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-28 bg-[#FEF7E6] rounded-2xl border border-[#F2D18A]" />
+          <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-28 bg-[#BAD6EB]/60 rounded-2xl border border-[#6F96D1]" />
+        </div>
+        <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
+      </main>
     );
   }
 
   const nextAppt = todayList.find((a) => ["approved", "pending"].includes(a.status)) || todayList[0];
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
+    <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Action Bar */}
+      <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#EDF4FB] border border-[#BAD6EB] text-xs font-bold text-[#3B63A8]">
+          <Stethoscope className="w-3.5 h-3.5" />
+          Praktik Aktif
+        </span>
+        <Link href="/doctor/availability">
+          <Button className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full text-xs h-10 px-5 shadow-xs">
+            Atur Jam Praktik
+          </Button>
+        </Link>
+      </div>
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Top Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span className="text-xs sm:text-sm font-medium text-[#475569]">
-            Portal Dokter &nbsp;/&nbsp; Ringkasan Praktik &amp; Antrean Hari Ini
-          </span>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#EDF4FB] border border-[#BAD6EB] text-xs font-bold text-[#3B63A8]">
-              <Stethoscope className="w-3.5 h-3.5" />
-              Praktik Aktif
+      {/* SOLID MIDNIGHT NAVY SHIFT HERO BANNER */}
+      <div className="rounded-3xl bg-[#091F5B] border border-[#3B63A8] text-white p-6 sm:p-8 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-2xl">
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#BAD6EB] block">
+              SHIFT PRAKTIK HARI INI
             </span>
-            <Link href="/doctor/availability">
-              <Button className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full text-xs h-10 px-5 shadow-xs">
-                Atur Jam Praktik
-              </Button>
-            </Link>
-          </div>
-        </div>
-
-        {/* SOLID MIDNIGHT NAVY SHIFT HERO BANNER */}
-        <div className="rounded-3xl bg-[#091F5B] border border-[#3B63A8] text-white p-6 sm:p-8 shadow-sm">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-            <div className="space-y-2 max-w-2xl">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-[#BAD6EB] block">
-                SHIFT PRAKTIK HARI INI · PORTAL DOKTER
-              </span>
               <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
                 Selamat bertugas, {doctorName.startsWith("dr") ? "" : "drg. "}
                 {doctorName}
@@ -327,6 +314,5 @@ export default function DoctorDashboard() {
           </div>
         </div>
       </main>
-    </div>
   );
 }

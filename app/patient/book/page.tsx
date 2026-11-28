@@ -3,8 +3,8 @@
 import { useState, useEffect, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -65,6 +65,7 @@ const PRIORITY_CONFIG = {
 
 export default function BookAppointmentPage() {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const supabase = createClient();
 
   const [step, setStep] = useState(1);
@@ -254,6 +255,10 @@ export default function BookAppointmentPage() {
         return;
       }
 
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["patient-appointments"] }),
+        queryClient.invalidateQueries({ queryKey: ["patient-dashboard"] }),
+      ]);
       router.push("/patient/appointments");
     } catch (err) {
       console.error(err);
@@ -269,20 +274,14 @@ export default function BookAppointmentPage() {
   const DAYS_OF_WEEK = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Top Breadcrumb Bar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
-          <div>
-            <span className="text-xs font-semibold text-[#475569] block mb-1">
-              Portal Pasien / Pesan Janji AI / Langkah {step} dari 3
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
-              Pesan Janji Konsultasi Gigi
-            </h1>
-          </div>
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Header Bar */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+            Pesan Janji Konsultasi Gigi
+          </h1>
+        </div>
 
           <Link
             href="/patient/appointments"
@@ -754,6 +753,5 @@ export default function BookAppointmentPage() {
           </div>
         )}
       </main>
-    </div>
   );
 }

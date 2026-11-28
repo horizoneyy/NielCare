@@ -1,106 +1,131 @@
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 import { createClient, createAdminClient } from "@/lib/supabase/server";
 
-// Parse actual treatment cost from joined medical_records
-function getActualCost(appointment: any): number {
+interface MedicalRecordCost {
+  treatment_cost?: number | null;
+}
+
+interface AppointmentReportRow {
+  doctor_id: string;
+  status: string;
+  appointment_date: string;
+  created_at: string;
+  medical_records?: MedicalRecordCost | MedicalRecordCost[] | null;
+}
+
+interface DoctorReportRow {
+  id: string;
+  user?: { full_name?: string | null } | { full_name?: string | null }[] | null;
+}
+
+function getActualCost(appointment: AppointmentReportRow): number {
   if (!appointment.medical_records) return 0;
-  const records = Array.isArray(appointment.medical_records) 
-    ? appointment.medical_records 
+  const records = Array.isArray(appointment.medical_records)
+    ? appointment.medical_records
     : [appointment.medical_records];
   return records[0]?.treatment_cost || 0;
 }
 
-export async function GET(request: NextRequest) {
+function formatLocalDate(d: Date): string {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+
+export async function GET() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
   if (!user) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
   const adminSupabase = await createAdminClient();
+  const hasOwnerMeta = user.user_metadata?.role === "owner";
 
-  const { data: userData } = await adminSupabase
-    .from("users")
-    .select("role")
-    .eq("id", user.id)
-    .single();
+  // Jalankan seluruh query secara paralel (menggantikan 11 query sekuensial sebelumnya)
+  const [roleRes, doctorsRes, appointmentsRes] = await Promise.all([
+    hasOwnerMeta
+      ? Promise.resolve({ data: { role: "owner" } })
+      : adminSupabase.from("users").select("role").eq("id", user.id).single(),
+    adminSupabase
+      .from("doctors")
+      .select("id, user:users!doctors_user_id_fkey(full_name)"),
+    adminSupabase
+      .from("appointments")
+      .select("doctor_id, status, appointment_date, created_at, medical_records(treatment_cost)"),
+  ]);
 
-  if (userData?.role !== "owner") {
+  if (roleRes.data?.role !== "owner") {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // --- Daily appointments: last 7 days ---
-  const dailyAppointments: { date: string; count: number }[] = [];
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date();
-    d.setDate(d.getDate() - i);
-    const dateStr = [
-      d.getFullYear(),
-      String(d.getMonth() + 1).padStart(2, "0"),
-      String(d.getDate()).padStart(2, "0")
-    ].join("-");
-    const startOfDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    const endOfDay = new Date(startOfDay);
-    endOfDay.setDate(startOfDay.getDate() + 1);
+  const allAppointments = (appointmentsRes.data || []) as AppointmentReportRow[];
+  const doctors = (doctorsRes.data || []) as DoctorReportRow[];
 
-    const { count } = await adminSupabase
-      .from("appointments")
-      .select("id", { count: "exact", head: true })
-      .gte("created_at", startOfDay.toISOString())
-      .lt("created_at", endOfDay.toISOString());
-
-    dailyAppointments.push({ date: dateStr, count: count || 0 });
-  }
-
-  // --- Doctor performance ---
-  const { data: doctors } = await adminSupabase
-    .from("doctors")
-    .select("id, user:users!doctors_user_id_fkey(full_name)");
-
-  const doctorPerformance: { name: string; appointments: number; revenue: number }[] = [];
-
-  if (doctors) {
-    // Use actual treatment cost from medical_records
-    const { data: allDoneAppts } = await adminSupabase
-      .from("appointments")
-      .select("doctor_id, medical_records(treatment_cost)")
-      .eq("status", "done");
-
-    const { data: allAppts } = await adminSupabase
-      .from("appointments")
-      .select("doctor_id");
-
-    for (const doc of doctors) {
-      const userName = (doc as any).user?.full_name || "Unknown";
-      const docAppts = (allAppts || []).filter((a: any) => a.doctor_id === doc.id);
-      const revenue = (allDoneAppts || [])
-        .filter((a: any) => a.doctor_id === doc.id)
-        .reduce((sum: number, a: any) => sum + getActualCost(a), 0);
-
-      doctorPerformance.push({ name: userName, appointments: docAppts.length, revenue });
-    }
-    doctorPerformance.sort((a, b) => b.revenue - a.revenue);
-  }
-
-  // --- Monthly revenue: current month ---
+  // --- Daily appointments: last 7 days (komputasi in-memory, 0 query tambahan) ---
   const now = new Date();
+  const dailyMap = new Map<string, number>();
+  const dailyKeys: string[] = [];
+
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i);
+    const key = formatLocalDate(d);
+    dailyKeys.push(key);
+    dailyMap.set(key, 0);
+  }
+
   const monthStart = [
     now.getFullYear(),
     String(now.getMonth() + 1).padStart(2, "0"),
-    "01"
+    "01",
   ].join("-");
 
-  const { data: monthDoneAppts } = await adminSupabase
-    .from("appointments")
-    .select("medical_records(treatment_cost)")
-    .eq("status", "done")
-    .gte("appointment_date", monthStart);
+  let monthlyRevenue = 0;
+  const doctorStatsMap = new Map<string, { appointments: number; revenue: number }>();
 
-  const monthlyRevenue = (monthDoneAppts || []).reduce(
-    (sum: number, a: any) => sum + getActualCost(a),
-    0
-  );
+  for (const appt of allAppointments) {
+    // Hitung aktivitas 7 hari berdasarkan created_at lokal
+    if (appt.created_at) {
+      const createdKey = formatLocalDate(new Date(appt.created_at));
+      if (dailyMap.has(createdKey)) {
+        dailyMap.set(createdKey, (dailyMap.get(createdKey) || 0) + 1);
+      }
+    }
+
+    // Agregasi performa per dokter
+    const current = doctorStatsMap.get(appt.doctor_id) || { appointments: 0, revenue: 0 };
+    current.appointments += 1;
+    if (appt.status === "done") {
+      const cost = getActualCost(appt);
+      current.revenue += cost;
+      if (appt.appointment_date >= monthStart) {
+        monthlyRevenue += cost;
+      }
+    }
+    doctorStatsMap.set(appt.doctor_id, current);
+  }
+
+  const dailyAppointments = dailyKeys.map((date) => ({
+    date,
+    count: dailyMap.get(date) || 0,
+  }));
+
+  const doctorPerformance = doctors
+    .map((doc) => {
+      const userObj = Array.isArray(doc.user) ? doc.user[0] : doc.user;
+      const stats = doctorStatsMap.get(doc.id) || { appointments: 0, revenue: 0 };
+      return {
+        name: userObj?.full_name || "Unknown",
+        appointments: stats.appointments,
+        revenue: stats.revenue,
+      };
+    })
+    .sort((a, b) => b.revenue - a.revenue);
 
   return NextResponse.json({
     dailyAppointments,

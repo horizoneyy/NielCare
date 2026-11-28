@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { Sidebar } from "@/components/shared/Sidebar";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -67,6 +67,7 @@ function CostWarning({ cost, aiLabel }: { cost: number; aiLabel?: string }) {
 export default function DoctorAppointmentDetailPage() {
   const { id } = useParams();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const [appointment, setAppointment] = useState<(Appointment & { medical_record?: MedicalRecord }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -128,6 +129,11 @@ export default function DoctorAppointmentDetailPage() {
       });
       if (res.ok) {
         setAppointment((prev) => (prev ? { ...prev, status: status as Appointment["status"] } : null));
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["doctor-appointments"] }),
+          queryClient.invalidateQueries({ queryKey: ["doctor-dashboard"] }),
+          queryClient.invalidateQueries({ queryKey: ["doctor-schedule"] }),
+        ]);
       }
     } catch (err) {
       console.error(err);
@@ -159,6 +165,13 @@ export default function DoctorAppointmentDetailPage() {
         return;
       }
       setAppointment((prev) => (prev ? { ...prev, status: "done" } : null));
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["doctor-appointments"] }),
+        queryClient.invalidateQueries({ queryKey: ["doctor-dashboard"] }),
+        queryClient.invalidateQueries({ queryKey: ["doctor-schedule"] }),
+        queryClient.invalidateQueries({ queryKey: ["owner-stats"] }),
+        queryClient.invalidateQueries({ queryKey: ["owner-reports"] }),
+      ]);
       router.refresh();
     } catch {
       alert("Gagal terhubung ke server klinik.");
@@ -169,35 +182,29 @@ export default function DoctorAppointmentDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
-            <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
-          </div>
-        </main>
-      </div>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="md:col-span-2 h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
+          <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
+        </div>
+      </main>
     );
   }
 
   if (!appointment) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
-          <h2 className="text-lg font-bold text-[#091F5B]">Janji Temu Tidak Ditemukan</h2>
-          <p className="text-xs text-[#475569] mt-1 max-w-sm">
-            Data konsultasi mungkin telah dihapus atau Anda tidak memiliki akses.
-          </p>
-          <Link href="/doctor/appointments" className="mt-4">
-            <Button size="sm" variant="outline">
-              Kembali ke Antrean
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <main className="flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
+        <h2 className="text-lg font-bold text-[#091F5B]">Janji Temu Tidak Ditemukan</h2>
+        <p className="text-xs text-[#475569] mt-1 max-w-sm">
+          Data konsultasi mungkin telah dihapus atau Anda tidak memiliki akses.
+        </p>
+        <Link href="/doctor/appointments" className="mt-4">
+          <Button size="sm" variant="outline">
+            Kembali ke Antrean
+          </Button>
+        </Link>
+      </main>
     );
   }
 
@@ -220,10 +227,7 @@ export default function DoctorAppointmentDetailPage() {
   const costValue = parseInt((record.treatment_cost || "").replace(/\D/g, ""), 10) || 0;
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
           <div>
@@ -539,6 +543,5 @@ export default function DoctorAppointmentDetailPage() {
           </div>
         </div>
       </main>
-    </div>
   );
 }

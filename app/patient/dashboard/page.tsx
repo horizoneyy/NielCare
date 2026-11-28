@@ -1,9 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { AppointmentCard } from "@/components/shared/AppointmentCard";
 import { Button } from "@/components/ui/button";
 import type { User, Appointment } from "@/types";
@@ -22,97 +21,87 @@ import {
 
 export default function PatientDashboard() {
   const supabase = createClient();
-  const [user, setUser] = useState<User | null>(null);
-  const [upcomingList, setUpcomingList] = useState<Appointment[]>([]);
-  const [stats, setStats] = useState({
-    upcomingAppointments: 0,
-    completedAppointments: 0,
-  });
-  const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    async function fetchData() {
-      try {
-        const {
-          data: { user: authUser },
-        } = await supabase.auth.getUser();
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ["patient-dashboard"],
+    queryFn: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const authUser = session?.user;
+      if (!authUser) {
+        return {
+          user: null as User | null,
+          upcomingList: [] as Appointment[],
+          stats: { upcomingAppointments: 0, completedAppointments: 0 },
+        };
+      }
 
-        if (!authUser) return;
+      const [profileRes, upcomingRes, upcomingCountRes, completedCountRes] =
+        await Promise.all([
+          supabase.from("users").select("*").eq("id", authUser.id).single(),
+          supabase
+            .from("appointments")
+            .select(
+              `*, doctor:doctors!appointments_doctor_id_fkey(*, user:users!doctors_user_id_fkey(*))`
+            )
+            .eq("patient_id", authUser.id)
+            .in("status", ["pending", "approved"])
+            .order("appointment_date", { ascending: true })
+            .limit(3),
+          supabase
+            .from("appointments")
+            .select("id", { count: "exact", head: true })
+            .eq("patient_id", authUser.id)
+            .in("status", ["pending", "approved"]),
+          supabase
+            .from("appointments")
+            .select("id", { count: "exact", head: true })
+            .eq("patient_id", authUser.id)
+            .eq("status", "done"),
+        ]);
 
-        const [profileRes, upcomingRes, upcomingCountRes, completedCountRes] =
-          await Promise.all([
-            supabase.from("users").select("*").eq("id", authUser.id).single(),
-            supabase
-              .from("appointments")
-              .select(
-                `*, doctor:doctors!appointments_doctor_id_fkey(*, user:users!doctors_user_id_fkey(*))`
-              )
-              .eq("patient_id", authUser.id)
-              .in("status", ["pending", "approved"])
-              .order("appointment_date", { ascending: true })
-              .limit(3),
-            supabase
-              .from("appointments")
-              .select("id", { count: "exact", head: true })
-              .eq("patient_id", authUser.id)
-              .in("status", ["pending", "approved"]),
-            supabase
-              .from("appointments")
-              .select("id", { count: "exact", head: true })
-              .eq("patient_id", authUser.id)
-              .eq("status", "done"),
-          ]);
-
-        if (profileRes.data) setUser(profileRes.data as User);
-        if (upcomingRes.data) setUpcomingList(upcomingRes.data as Appointment[]);
-        setStats({
+      return {
+        user: (profileRes.data as User) || null,
+        upcomingList: (upcomingRes.data as Appointment[]) || [],
+        stats: {
           upcomingAppointments: upcomingCountRes.count || 0,
           completedAppointments: completedCountRes.count || 0,
-        });
-      } catch (err) {
-        console.error("[Patient Dashboard Fetch Error]", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchData();
-  }, []);
+        },
+      };
+    },
+  });
+
+  const user = data?.user || null;
+  const upcomingList = data?.upcomingList || [];
+  const stats = data?.stats || { upcomingAppointments: 0, completedAppointments: 0 };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-44 bg-[#E2E8F0] rounded-3xl mb-6" />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-32 bg-[#BAD6EB]/60 rounded-2xl border border-[#6F96D1]" />
-          </div>
-          <div className="h-64 bg-white rounded-3xl border border-[#BAD6EB]" />
-        </main>
-      </div>
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-44 bg-[#E2E8F0] rounded-3xl mb-6" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-32 bg-[#BAD6EB]/60 rounded-2xl border border-[#6F96D1]" />
+        </div>
+        <div className="h-64 bg-white rounded-3xl border border-[#BAD6EB]" />
+      </main>
     );
   }
 
   const firstName = user?.full_name?.split(" ")[0] || "Pasien";
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Top Breadcrumb Row */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <span className="text-xs sm:text-sm font-medium text-[#475569]">
-            Portal Pasien &nbsp;/&nbsp; Ringkasan Kesehatan Gigi
-          </span>
-          <Link href="/patient/book">
-            <Button className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full text-xs h-10 px-5 shadow-xs">
-              + Pesan Janji AI
-            </Button>
-          </Link>
-        </div>
+    <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Action Row */}
+      <div className="flex items-center justify-end">
+        <Link href="/patient/book">
+          <Button className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full text-xs h-10 px-5 shadow-xs">
+            + Pesan Janji AI
+          </Button>
+        </Link>
+      </div>
 
         {/* SOLID MIDNIGHT NAVY HERO BANNER */}
         <div className="rounded-3xl bg-[#091F5B] border border-[#3B63A8] text-white p-6 sm:p-9 shadow-sm">
@@ -300,6 +289,5 @@ export default function PatientDashboard() {
           )}
         </div>
       </main>
-    </div>
   );
 }

@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,9 +15,7 @@ const DAYS_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"]
 
 export default function DoctorAvailabilityPage() {
   const supabase = createClient();
-  const [schedules, setSchedules] = useState<DoctorSchedule[]>([]);
-  const [doctorId, setDoctorId] = useState("");
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [saving, setSaving] = useState(false);
   const [newSchedule, setNewSchedule] = useState({
     day_of_week: "1",
@@ -26,40 +24,37 @@ export default function DoctorAvailabilityPage() {
     slot_duration_minutes: "30",
   });
 
-  useEffect(() => {
-    async function fetchSchedules() {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) return;
-        const { data: doctor } = await supabase
-          .from("doctors")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-        if (!doctor) return;
-        setDoctorId(doctor.id);
-        const { data } = await supabase
-          .from("doctor_schedules")
-          .select("*")
-          .eq("doctor_id", doctor.id)
-          .order("day_of_week");
-        if (data) setSchedules(data as DoctorSchedule[]);
-      } catch (err) {
-        console.error("Gagal memuat jadwal dokter:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchSchedules();
-  }, []);
+  const { data, isLoading: loading } = useQuery({
+    queryKey: ["doctor-availability"],
+    queryFn: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) return { doctorId: "", schedules: [] as DoctorSchedule[] };
+      const { data: doctor } = await supabase
+        .from("doctors")
+        .select("id")
+        .eq("user_id", user.id)
+        .single();
+      if (!doctor) return { doctorId: "", schedules: [] as DoctorSchedule[] };
+      const { data: rows } = await supabase
+        .from("doctor_schedules")
+        .select("*")
+        .eq("doctor_id", doctor.id)
+        .order("day_of_week");
+      return { doctorId: doctor.id, schedules: (rows || []) as DoctorSchedule[] };
+    },
+  });
+
+  const doctorId = data?.doctorId || "";
+  const schedules = data?.schedules || [];
 
   const addSchedule = async () => {
     if (!doctorId) return;
     setSaving(true);
     try {
-      const { data, error } = await supabase
+      const { error } = await supabase
         .from("doctor_schedules")
         .insert({
           doctor_id: doctorId,
@@ -68,11 +63,9 @@ export default function DoctorAvailabilityPage() {
           end_time: newSchedule.end_time,
           slot_duration_minutes: parseInt(newSchedule.slot_duration_minutes, 10),
           is_available: true,
-        })
-        .select()
-        .single();
-      if (data && !error) {
-        setSchedules((prev) => [...prev, data as DoctorSchedule]);
+        });
+      if (!error) {
+        await queryClient.invalidateQueries({ queryKey: ["doctor-availability"] });
       }
     } catch (err) {
       console.error("Gagal menambah jadwal:", err);
@@ -85,7 +78,7 @@ export default function DoctorAvailabilityPage() {
     if (!confirm("Hapus sesi praktik ini dari jadwal mingguan Anda?")) return;
     try {
       await supabase.from("doctor_schedules").delete().eq("id", id);
-      setSchedules((prev) => prev.filter((s) => s.id !== id));
+      await queryClient.invalidateQueries({ queryKey: ["doctor-availability"] });
     } catch (err) {
       console.error("Gagal menghapus jadwal:", err);
     }
@@ -94,9 +87,7 @@ export default function DoctorAvailabilityPage() {
   const toggleAvailability = async (id: string, isAvailable: boolean) => {
     try {
       await supabase.from("doctor_schedules").update({ is_available: !isAvailable }).eq("id", id);
-      setSchedules((prev) =>
-        prev.map((s) => (s.id === id ? { ...s, is_available: !isAvailable } : s))
-      );
+      await queryClient.invalidateQueries({ queryKey: ["doctor-availability"] });
     } catch (err) {
       console.error("Gagal mengubah status ketersediaan:", err);
     }
@@ -104,33 +95,24 @@ export default function DoctorAvailabilityPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-28 bg-[#E2E8F0] rounded-3xl mb-6" />
-          <div className="h-64 bg-white rounded-3xl border border-[#BAD6EB]" />
-        </main>
-      </div>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-28 bg-[#E2E8F0] rounded-3xl mb-6" />
+        <div className="h-64 bg-white rounded-3xl border border-[#BAD6EB]" />
+      </main>
     );
   }
 
   const activeCount = schedules.filter((s) => s.is_available).length;
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
-          <div>
-            <span className="text-xs font-semibold text-[#475569] block mb-1">
-              Portal Dokter / Pengaturan Jam Praktik &amp; Ketersediaan Slot
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
-              Pengaturan Jam Praktik Mingguan
-            </h1>
-          </div>
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+            Pengaturan Jam Praktik Mingguan
+          </h1>
+        </div>
 
           <Link href="/doctor/schedule">
             <Button variant="outline" size="sm" className="rounded-full h-10 px-4">
@@ -339,6 +321,5 @@ export default function DoctorAvailabilityPage() {
           </div>
         </div>
       </main>
-    </div>
   );
 }

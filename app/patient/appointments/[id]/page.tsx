@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { Sidebar } from "@/components/shared/Sidebar";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { StatusBadge, EmergencyBadge } from "@/components/shared/StatusBadge";
 import { EmergencyBanner } from "@/components/shared/EmergencyBanner";
 import { formatDate, formatTime, formatCurrency } from "@/lib/utils/formatters";
@@ -48,26 +48,20 @@ const PRIORITY_CONFIG = {
 
 export default function PatientAppointmentDetailPage() {
   const { id } = useParams();
-  const [appointment, setAppointment] = useState<(Appointment & { medical_record?: MedicalRecord }) | null>(null);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
   const [cancelling, setCancelling] = useState(false);
 
-  useEffect(() => {
-    async function fetchDetail() {
-      try {
-        const res = await fetch(`/api/appointments/${id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setAppointment(data);
-        }
-      } catch (err) {
-        console.error("Gagal memuat detail janji temu:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchDetail();
-  }, [id]);
+  const { data: appointment = null, isLoading: loading } = useQuery<
+    (Appointment & { medical_record?: MedicalRecord }) | null
+  >({
+    queryKey: ["appointment-detail", id],
+    enabled: Boolean(id),
+    queryFn: async () => {
+      const res = await fetch(`/api/appointments/${id}`);
+      if (!res.ok) return null;
+      return await res.json();
+    },
+  });
 
   const handleCancel = async () => {
     if (!confirm("Yakin ingin membatalkan janji temu ini? Slot jadwal akan dilepas kembali.")) return;
@@ -79,7 +73,11 @@ export default function PatientAppointmentDetailPage() {
         body: JSON.stringify({ status: "cancelled" }),
       });
       if (res.ok) {
-        setAppointment((prev) => (prev ? { ...prev, status: "cancelled" } : null));
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: ["appointment-detail", id] }),
+          queryClient.invalidateQueries({ queryKey: ["patient-appointments"] }),
+          queryClient.invalidateQueries({ queryKey: ["patient-dashboard"] }),
+        ]);
       }
     } catch (err) {
       console.error("Gagal membatalkan janji temu:", err);
@@ -90,35 +88,29 @@ export default function PatientAppointmentDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="md:col-span-2 h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
-            <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
-          </div>
-        </main>
-      </div>
+      <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="md:col-span-2 h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
+          <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
+        </div>
+      </main>
     );
   }
 
   if (!appointment) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <div className="flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
-          <h2 className="text-lg font-bold text-[#091F5B]">Janji Temu Tidak Ditemukan</h2>
-          <p className="text-xs text-[#475569] mt-1 max-w-sm">
-            Janji temu mungkin telah dihapus atau Anda tidak memiliki akses untuk melihatnya.
-          </p>
-          <Link href="/patient/appointments" className="mt-4">
-            <Button size="sm" variant="outline">
-              Kembali ke Daftar Janji
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <main className="flex flex-col items-center justify-center min-h-[60vh] px-4 text-center">
+        <h2 className="text-lg font-bold text-[#091F5B]">Janji Temu Tidak Ditemukan</h2>
+        <p className="text-xs text-[#475569] mt-1 max-w-sm">
+          Janji temu mungkin telah dihapus atau Anda tidak memiliki akses untuk melihatnya.
+        </p>
+        <Link href="/patient/appointments" className="mt-4">
+          <Button size="sm" variant="outline">
+            Kembali ke Daftar Janji
+          </Button>
+        </Link>
+      </main>
     );
   }
 
@@ -138,10 +130,7 @@ export default function PatientAppointmentDetailPage() {
   const priorityCfg = PRIORITY_CONFIG[level] || PRIORITY_CONFIG.routine;
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
           <div>
@@ -407,6 +396,5 @@ export default function PatientAppointmentDetailPage() {
           </div>
         </div>
       </main>
-    </div>
   );
 }

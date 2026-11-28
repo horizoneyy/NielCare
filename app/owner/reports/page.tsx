@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Sidebar } from "@/components/shared/Sidebar";
+import { useQuery } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDateShort } from "@/lib/utils/formatters";
@@ -26,49 +25,24 @@ interface DailyAppointmentItem {
 }
 
 export default function OwnerReportsPage() {
-  const [doctorPerformance, setDoctorPerformance] = useState<DoctorPerformanceItem[]>([]);
-  const [dailyAppointments, setDailyAppointments] = useState<DailyAppointmentItem[]>([]);
-  const [monthlyRevenue, setMonthlyRevenue] = useState(0);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-
-  const fetchReportData = async (isManual = false) => {
-    if (isManual) setRefreshing(true);
-    try {
+  const { data, isLoading, isFetching, refetch } = useQuery({
+    queryKey: ["owner-reports"],
+    queryFn: async () => {
       const res = await fetch("/api/owner/reports");
-      const data = await res.json();
-      if (data && !data.error) {
-        setDoctorPerformance(data.doctorPerformance || []);
-        setDailyAppointments(data.dailyAppointments || []);
-        setMonthlyRevenue(data.monthlyRevenue || 0);
-      }
-    } catch (err) {
-      console.error("Failed to fetch reports:", err);
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
-    }
-  };
+      const json = await res.json();
+      if (!res.ok || json?.error) throw new Error(json?.error || "Gagal memuat laporan");
+      return json as {
+        doctorPerformance: DoctorPerformanceItem[];
+        dailyAppointments: DailyAppointmentItem[];
+        monthlyRevenue: number;
+      };
+    },
+  });
 
-  useEffect(() => {
-    let active = true;
-    fetch("/api/owner/reports")
-      .then((res) => res.json())
-      .then((data) => {
-        if (active && data && !data.error) {
-          setDoctorPerformance(data.doctorPerformance || []);
-          setDailyAppointments(data.dailyAppointments || []);
-          setMonthlyRevenue(data.monthlyRevenue || 0);
-        }
-      })
-      .catch((err) => console.error("Failed to fetch reports:", err))
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
+  const doctorPerformance = data?.doctorPerformance || [];
+  const dailyAppointments = data?.dailyAppointments || [];
+  const monthlyRevenue = data?.monthlyRevenue || 0;
+  const refreshing = isFetching && !isLoading;
 
   const handleExportCsv = () => {
     const header = ["Dokter Gigi", "Konsultasi Selesai", "Total Pendapatan (IDR)"];
@@ -89,16 +63,13 @@ export default function OwnerReportsPage() {
     URL.revokeObjectURL(url);
   };
 
-  if (loading) {
+  if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
-          <div className="h-44 bg-[#091F5B]/15 rounded-3xl" />
-          <div className="h-64 bg-white rounded-2xl border border-[#BAD6EB]" />
-          <div className="h-72 bg-white rounded-2xl border border-[#BAD6EB]" />
-        </main>
-      </div>
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
+        <div className="h-44 bg-[#091F5B]/15 rounded-3xl" />
+        <div className="h-64 bg-white rounded-2xl border border-[#BAD6EB]" />
+        <div className="h-72 bg-white rounded-2xl border border-[#BAD6EB]" />
+      </main>
     );
   }
 
@@ -107,51 +78,45 @@ export default function OwnerReportsPage() {
   const totalCompletedDoctorAppts = doctorPerformance.reduce((acc, d) => acc + d.appointments, 0);
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* HEADER */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CBE0F1] pb-5">
-          <div>
-            <span className="text-xs font-medium text-[#475569] block mb-1">
-              Portal Pemilik &nbsp;/&nbsp; Laporan Keuangan &amp; Klinis
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#091F5B] tracking-tight flex items-center gap-2.5">
-              <FileBarChart className="w-7 h-7 text-[#3B63A8]" />
-              <span>Laporan Keuangan &amp; Kinerja Klinik</span>
-            </h1>
-            <p className="text-sm text-[#475569] mt-1">
-              Rekap realisasi omzet tindakan medis, kepadatan kunjungan 7 hari, dan performa dokter.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => fetchReportData(true)}
-              disabled={refreshing}
-              className="rounded-full border-[#BAD6EB] bg-white text-[#091F5B] hover:bg-[#EDF4FB] gap-2 h-10 px-4 text-xs font-semibold"
-            >
-              <RefreshCw
-                className={`w-3.5 h-3.5 text-[#3B63A8] ${refreshing ? "animate-spin" : ""}`}
-              />
-              <span>{refreshing ? "Memperbarui..." : "Perbarui Data"}</span>
-            </Button>
-
-            {doctorPerformance.length > 0 && (
-              <Button
-                size="sm"
-                onClick={handleExportCsv}
-                className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full h-10 px-5 text-xs gap-1.5"
-              >
-                <Download className="w-3.5 h-3.5" />
-                <span>Unduh CSV</span>
-              </Button>
-            )}
-          </div>
+    <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* HEADER */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CBE0F1] pb-5">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#091F5B] tracking-tight flex items-center gap-2.5">
+            <FileBarChart className="w-7 h-7 text-[#3B63A8]" />
+            <span>Laporan Keuangan &amp; Kinerja Klinik</span>
+          </h1>
+          <p className="text-sm text-[#475569] mt-1">
+            Rekap realisasi omzet tindakan medis, kepadatan kunjungan 7 hari, dan performa dokter.
+          </p>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={refreshing}
+            className="rounded-full border-[#BAD6EB] bg-white text-[#091F5B] hover:bg-[#EDF4FB] gap-2 h-10 px-4 text-xs font-semibold"
+          >
+            <RefreshCw
+              className={`w-3.5 h-3.5 text-[#3B63A8] ${refreshing ? "animate-spin" : ""}`}
+            />
+            <span>{refreshing ? "Memperbarui..." : "Perbarui Data"}</span>
+          </Button>
+
+          {doctorPerformance.length > 0 && (
+            <Button
+              size="sm"
+              onClick={handleExportCsv}
+              className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full h-10 px-5 text-xs gap-1.5"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Unduh CSV</span>
+            </Button>
+          )}
+        </div>
+      </div>
 
         {/* SOLID MIDNIGHT NAVY REVENUE SPOTLIGHT CARD */}
         <div className="rounded-3xl bg-[#091F5B] border border-[#3B63A8] text-white p-6 sm:p-8 shadow-sm">
@@ -319,6 +284,5 @@ export default function OwnerReportsPage() {
           </CardContent>
         </Card>
       </main>
-    </div>
   );
 }

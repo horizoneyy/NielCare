@@ -6,12 +6,46 @@ export async function updateSession(request: NextRequest) {
     request,
   });
 
+  const pathname = request.nextUrl.pathname;
+
+  // Fast-path: halaman landing `/` & aset media tidak memerlukan round-trip auth di proxy
+  // (redirect user login di `/` ditangani 1x saja di app/page.tsx agar tidak double getUser())
+  if (
+    pathname === '/' ||
+    pathname.startsWith('/videos/') ||
+    pathname.endsWith('.mp4') ||
+    pathname.endsWith('.webm')
+  ) {
+    return supabaseResponse;
+  }
+
   const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   // Skip Supabase checks if env vars are not set
   if (!rawUrl || !anonKey) {
     return supabaseResponse;
+  }
+
+  const isAuthPage =
+    pathname === '/login' ||
+    pathname.startsWith('/login/') ||
+    pathname === '/register' ||
+    pathname.startsWith('/register/');
+
+  // Fast-path cookie check: jika tidak ada cookie sesi Supabase sama sekali,
+  // hindari remote HTTPS round-trip ke Supabase Auth (<1ms)
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith('sb-'));
+
+  if (!hasAuthCookie) {
+    if (isAuthPage) {
+      return supabaseResponse;
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    return NextResponse.redirect(url);
   }
 
   const supabaseUrl = rawUrl.replace(/\/rest\/v1\/?$/, '').replace(/\/+$/, '');
@@ -43,18 +77,8 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const pathname = request.nextUrl.pathname;
-
-  // Public routes — no auth required (including intro/landing page and static assets)
-  const publicRoutes = ['/', '/login', '/register'];
-  if (
-    publicRoutes.some(route => pathname === route || pathname.startsWith(route + '/')) ||
-    pathname.startsWith('/videos/') ||
-    pathname.endsWith('.mp4') ||
-    pathname.endsWith('.webm')
-  ) {
-    if (user && (pathname === '/login' || pathname === '/register')) {
-      // Ambil role langsung dari JWT metadata jika tersedia
+  if (isAuthPage) {
+    if (user) {
       let role = user.user_metadata?.role;
       if (!role) {
         const { data: profile } = await supabase

@@ -103,6 +103,19 @@
     animation: float 6s ease-in-out infinite;
   }
 
+  .animate-tooth-orbit {
+    animation: toothOrbit3d 7.5s ease-in-out infinite;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .animate-float,
+    .animate-tooth-orbit {
+      animation: none;
+    }
+  }
+
   .animate-fade-in {
     animation: fadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -124,6 +137,28 @@
 
   50% {
     transform: translateY(-10px);
+  }
+}
+
+@keyframes toothOrbit3d {
+  0% {
+    transform: perspective(1100px) translateY(0px) rotateY(-22deg) rotateX(3deg) rotateZ(-2.5deg);
+  }
+
+  25% {
+    transform: perspective(1100px) translateY(-10px) rotateY(0deg) rotateX(-2deg) rotateZ(0deg);
+  }
+
+  50% {
+    transform: perspective(1100px) translateY(-4px) rotateY(22deg) rotateX(3deg) rotateZ(2.5deg);
+  }
+
+  75% {
+    transform: perspective(1100px) translateY(-12px) rotateY(0deg) rotateX(-3deg) rotateZ(0deg);
+  }
+
+  100% {
+    transform: perspective(1100px) translateY(0px) rotateY(-22deg) rotateX(3deg) rotateZ(-2.5deg);
   }
 }
 

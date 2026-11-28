@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
-import { Sidebar } from "@/components/shared/Sidebar";
+import { useQuery } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/utils/formatters";
@@ -16,26 +16,17 @@ interface PatientRow {
 }
 
 export default function DoctorPatientsPage() {
-  const [patients, setPatients] = useState<PatientRow[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    async function fetchPatients() {
-      try {
-        const res = await fetch("/api/doctor/stats");
-        if (res.ok) {
-          const data = await res.json();
-          setPatients(data.patients || []);
-        }
-      } catch (err) {
-        console.error("Gagal memuat pasien:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    fetchPatients();
-  }, []);
+  const { data: patients = [], isLoading: loading } = useQuery<PatientRow[]>({
+    queryKey: ["doctor-patients"],
+    queryFn: async () => {
+      const res = await fetch("/api/doctor/stats");
+      if (!res.ok) return [];
+      const data = await res.json();
+      return (data.patients || []) as PatientRow[];
+    },
+  });
 
   const filteredPatients = useMemo(() => {
     if (!searchQuery.trim()) return patients;
@@ -49,34 +40,25 @@ export default function DoctorPatientsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
-          </div>
-        </main>
-      </div>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
+        </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
-          <div>
-            <span className="text-xs font-semibold text-[#475569] block mb-1">
-              Portal Dokter / Direktori &amp; Riwayat Rekam Medis Pasien
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
-              Direktori Pasien Klinik
-            </h1>
-          </div>
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+            Direktori Pasien Klinik
+          </h1>
+        </div>
 
           <div className="flex items-center gap-3 px-4 py-2.5 bg-white rounded-2xl border border-[#BAD6EB] shadow-2xs">
             <div className="w-9 h-9 rounded-xl bg-[#EDF4FB] text-[#3B63A8] flex items-center justify-center">
@@ -163,6 +145,5 @@ export default function DoctorPatientsPage() {
           </div>
         )}
       </main>
-    </div>
   );
 }

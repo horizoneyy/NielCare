@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState, useMemo } from "react";
+import { useState, useMemo } from "react";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { createClient } from "@/lib/supabase/client";
-import { Sidebar } from "@/components/shared/Sidebar";
 import { AppointmentCard } from "@/components/shared/AppointmentCard";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -13,36 +13,27 @@ import { CalendarDays, Clock, CheckCircle2, CalendarCheck, Search, X } from "luc
 
 export default function DoctorAppointmentsPage() {
   const supabase = createClient();
-  const [appointments, setAppointments] = useState<Appointment[]>([]);
-  const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
-  useEffect(() => {
-    async function loadAppointments() {
-      try {
-        const {
-          data: { user },
-        } = await supabase.auth.getUser();
-        if (!user) return;
-        const { data: doctor } = await supabase
-          .from("doctors")
-          .select("id")
-          .eq("user_id", user.id)
-          .single();
-        if (!doctor) return;
-        const res = await fetch(`/api/appointments?doctor_id=${doctor.id}`);
-        if (res.ok) {
-          const data = await res.json();
-          setAppointments(data);
-        }
-      } catch (err) {
-        console.error("Gagal mengambil data janji temu dokter:", err);
-      } finally {
-        setLoading(false);
-      }
-    }
-    loadAppointments();
-  }, []);
+  const { data: appointments = [], isLoading: loading } = useQuery<Appointment[]>({
+    queryKey: ["doctor-appointments"],
+    queryFn: async () => {
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      const user = session?.user;
+      if (!user) return [];
+      const { data: doctor } = await supabase
+        .from("doctors")
+        .select("id")
+        .eq("user_id", user.id)
+        .single();
+      if (!doctor) return [];
+      const res = await fetch(`/api/appointments?doctor_id=${doctor.id}`);
+      if (!res.ok) return [];
+      return (await res.json()) as Appointment[];
+    },
+  });
 
   const filteredAppointments = useMemo(() => {
     if (!searchQuery.trim()) return appointments;
@@ -63,39 +54,30 @@ export default function DoctorAppointmentsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F6F6F6]">
-        <Sidebar />
-        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-16 bg-[#E2E8F0] rounded-3xl mb-6" />
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
-            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
-          </div>
-          <div className="space-y-4">
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-            <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
-          </div>
-        </main>
-      </div>
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+        <div className="h-16 bg-[#E2E8F0] rounded-3xl mb-6" />
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5 mb-6">
+          <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
+        </div>
+        <div className="space-y-4">
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-32 bg-white rounded-2xl border border-[#BAD6EB]" />
+        </div>
+      </main>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
-      <Sidebar />
-
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold text-[#475569] block">
-              Portal Dokter / Manajemen Antrean &amp; Janji Pasien
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
-              Daftar Antrean &amp; Janji Konsultasi
-            </h1>
-          </div>
+    <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      {/* Top Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+            Daftar Antrean &amp; Janji Konsultasi
+          </h1>
+        </div>
 
           <div className="flex items-center gap-3">
             {pending.length > 0 && (
@@ -254,6 +236,5 @@ export default function DoctorAppointmentsPage() {
           </TabsContent>
         </Tabs>
       </main>
-    </div>
   );
 }
