@@ -1,244 +1,323 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { Sidebar } from "@/components/shared/Sidebar";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, formatDateShort } from "@/lib/utils/formatters";
 import {
-  FileSpreadsheet,
-  RefreshCw,
-  TrendingUp,
-  BarChart3,
-  CalendarDays,
+  FileBarChart,
+  DollarSign,
   Stethoscope,
-  ChevronRight,
-  ShieldCheck,
-  CheckCircle2,
+  RefreshCw,
+  Calendar,
+  Download,
 } from "lucide-react";
 
-interface DoctorPerf {
+interface DoctorPerformanceItem {
   name: string;
   appointments: number;
   revenue: number;
 }
 
-interface DailyAppt {
+interface DailyAppointmentItem {
   date: string;
   count: number;
 }
 
 export default function OwnerReportsPage() {
-  const [doctorPerformance, setDoctorPerformance] = useState<DoctorPerf[]>([]);
-  const [dailyAppointments, setDailyAppointments] = useState<DailyAppt[]>([]);
+  const [doctorPerformance, setDoctorPerformance] = useState<DoctorPerformanceItem[]>([]);
+  const [dailyAppointments, setDailyAppointments] = useState<DailyAppointmentItem[]>([]);
   const [monthlyRevenue, setMonthlyRevenue] = useState(0);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
-  async function fetchReportData() {
+  const fetchReportData = async (isManual = false) => {
+    if (isManual) setRefreshing(true);
     try {
       const res = await fetch("/api/owner/reports");
-      if (res.ok) {
-        const data = await res.json();
+      const data = await res.json();
+      if (data && !data.error) {
         setDoctorPerformance(data.doctorPerformance || []);
         setDailyAppointments(data.dailyAppointments || []);
         setMonthlyRevenue(data.monthlyRevenue || 0);
       }
     } catch (err) {
-      console.error("[Owner Reports Error]", err);
+      console.error("Failed to fetch reports:", err);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }
+  };
 
   useEffect(() => {
-    fetchReportData();
+    let active = true;
+    fetch("/api/owner/reports")
+      .then((res) => res.json())
+      .then((data) => {
+        if (active && data && !data.error) {
+          setDoctorPerformance(data.doctorPerformance || []);
+          setDailyAppointments(data.dailyAppointments || []);
+          setMonthlyRevenue(data.monthlyRevenue || 0);
+        }
+      })
+      .catch((err) => console.error("Failed to fetch reports:", err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleRefresh = () => {
-    setRefreshing(true);
-    fetchReportData();
+  const handleExportCsv = () => {
+    const header = ["Dokter Gigi", "Konsultasi Selesai", "Total Pendapatan (IDR)"];
+    const rows = doctorPerformance.map((doc) => [
+      `"drg. ${doc.name.replace(/"/g, '""')}"`,
+      String(doc.appointments),
+      String(doc.revenue),
+    ]);
+    const csvContent = [header.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `laporan-performa-dokter-nielcare.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
   };
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50/60">
+      <div className="min-h-screen bg-[#F6F6F6]">
         <Sidebar />
-        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-16 bg-slate-200 rounded-3xl mb-8" />
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-            <div className="h-72 bg-white rounded-3xl border border-slate-200/60" />
-            <div className="h-72 bg-white rounded-3xl border border-slate-200/60" />
-          </div>
-          <div className="h-80 bg-white rounded-3xl border border-slate-200/60" />
+        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
+          <div className="h-44 bg-[#091F5B]/15 rounded-3xl" />
+          <div className="h-64 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="h-72 bg-white rounded-2xl border border-[#BAD6EB]" />
         </main>
       </div>
     );
   }
 
-  const maxDaily = Math.max(...dailyAppointments.map((d) => d.count), 1);
+  const maxDaily = Math.max(...dailyAppointments.map((d) => d.count), 5);
+  const totalWeeklyAppointments = dailyAppointments.reduce((acc, d) => acc + d.count, 0);
+  const totalCompletedDoctorAppts = doctorPerformance.reduce((acc, d) => acc + d.appointments, 0);
 
   return (
-    <div className="min-h-screen bg-slate-50/60 text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
       <Sidebar />
 
-      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header Section */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-slate-200/80 mb-8">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-200/60">
-              <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span>Financial &amp; Clinical Analytics</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
-              Financial Reports &amp; Practice Telemetry
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* HEADER */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CBE0F1] pb-5">
+          <div>
+            <span className="text-xs font-medium text-[#475569] block mb-1">
+              Portal Pemilik &nbsp;/&nbsp; Laporan Keuangan &amp; Klinis
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#091F5B] tracking-tight flex items-center gap-2.5">
+              <FileBarChart className="w-7 h-7 text-[#3B63A8]" />
+              <span>Laporan Keuangan &amp; Kinerja Klinik</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Aggregated income streams, weekly visit trends, and physician contribution breakdowns.
+            <p className="text-sm text-[#475569] mt-1">
+              Rekap realisasi omzet tindakan medis, kepadatan kunjungan 7 hari, dan performa dokter.
             </p>
           </div>
 
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleRefresh}
-            disabled={refreshing}
-            className="bg-white hover:bg-slate-50 text-slate-700 border-slate-200/80 rounded-xl text-xs font-semibold h-11 px-4 shadow-2xs inline-flex items-center gap-2 cursor-pointer"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? "animate-spin" : ""}`} />
-            <span>Refresh Reports</span>
-          </Button>
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => fetchReportData(true)}
+              disabled={refreshing}
+              className="rounded-full border-[#BAD6EB] bg-white text-[#091F5B] hover:bg-[#EDF4FB] gap-2 h-10 px-4 text-xs font-semibold"
+            >
+              <RefreshCw
+                className={`w-3.5 h-3.5 text-[#3B63A8] ${refreshing ? "animate-spin" : ""}`}
+              />
+              <span>{refreshing ? "Memperbarui..." : "Perbarui Data"}</span>
+            </Button>
+
+            {doctorPerformance.length > 0 && (
+              <Button
+                size="sm"
+                onClick={handleExportCsv}
+                className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full h-10 px-5 text-xs gap-1.5"
+              >
+                <Download className="w-3.5 h-3.5" />
+                <span>Unduh CSV</span>
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* 2 CHARTS / OVERVIEW (Soft Radii & Ambient Highlights) */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-          {/* Chart 1: Daily Appointments */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/70 shadow-2xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
-                <div className="space-y-0.5">
-                  <h3 className="text-base font-bold text-slate-900 tracking-tight">
-                    Daily Patient Attendance (Last 7 Days)
-                  </h3>
-                  <p className="text-xs text-slate-500">Weekly clinic traffic volume</p>
-                </div>
-                <span className="text-xs font-bold px-3 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200/60">
-                  Weekly
+        {/* SOLID MIDNIGHT NAVY REVENUE SPOTLIGHT CARD */}
+        <div className="rounded-3xl bg-[#091F5B] border border-[#3B63A8] text-white p-6 sm:p-8 shadow-sm">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div className="space-y-2">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#BAD6EB]">
+                <DollarSign className="w-3.5 h-3.5" />
+                PENDAPATAN TEREALISASI (EMR)
+              </span>
+              <p className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight tabular-nums">
+                {formatCurrency(monthlyRevenue)}
+              </p>
+              <p className="text-xs sm:text-sm text-[#BAD6EB]">
+                Akumulasi biaya tindakan dari konsultasi berstatus selesai pada sistem NielCare.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4 shrink-0">
+              <div className="bg-[#112B70] border border-[#3B63A8] rounded-2xl p-4 min-w-[155px]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#BAD6EB] block">
+                  DOKTER BERKONTRIBUSI
                 </span>
+                <p className="text-2xl font-extrabold text-white mt-1 tabular-nums">
+                  {doctorPerformance.length}
+                </p>
+                <span className="text-[11px] text-[#BAD6EB]/85">Dokter tercatat</span>
               </div>
 
-              <div className="flex items-end gap-3 h-48 pt-4 px-2">
-                {dailyAppointments.map((d) => {
-                  const heightPercent = Math.max((d.count / maxDaily) * 100, 6);
+              <div className="bg-[#112B70] border border-[#3B63A8] rounded-2xl p-4 min-w-[155px]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#BAD6EB] block">
+                  KUNJUNGAN 7 HARI
+                </span>
+                <p className="text-2xl font-extrabold text-white mt-1 tabular-nums">
+                  {totalWeeklyAppointments}
+                </p>
+                <span className="text-[11px] text-[#BAD6EB]/85">Janji temu tercatat</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* 7-DAY DAILY APPOINTMENTS BAR CHART */}
+        <Card className="border-[#BAD6EB] shadow-2xs bg-white rounded-2xl">
+          <CardHeader className="pb-3 border-b border-[#CBE0F1] flex flex-row items-center justify-between">
+            <CardTitle className="text-base sm:text-lg font-bold flex items-center gap-2 text-[#091F5B]">
+              <Calendar className="w-5 h-5 text-[#3B63A8]" />
+              <span>Aktivitas Janji Temu Harian (7 Hari Terakhir)</span>
+            </CardTitle>
+            <span className="text-[11px] font-semibold text-[#475569] bg-[#F6F6F6] border border-[#CBE0F1] px-2.5 py-1 rounded-full tabular-nums">
+              Total: {totalWeeklyAppointments} Janji
+            </span>
+          </CardHeader>
+          <CardContent className="p-6">
+            {dailyAppointments.length === 0 ? (
+              <div className="py-12 text-center text-sm text-[#475569]">
+                Belum ada catatan aktivitas harian dalam 7 hari terakhir.
+              </div>
+            ) : (
+              <div className="flex items-end justify-between gap-2.5 sm:gap-5 h-52 pt-4">
+                {dailyAppointments.map((d, idx) => {
+                  const heightPercent = Math.max(
+                    Math.round((d.count / maxDaily) * 100),
+                    d.count > 0 ? 10 : 4
+                  );
+                  const isToday = idx === dailyAppointments.length - 1;
                   return (
-                    <div key={d.date} className="flex-1 flex flex-col items-center gap-2">
-                      <span className="text-xs font-bold text-slate-700 font-mono">
+                    <div
+                      key={d.date}
+                      className="flex-1 flex flex-col items-center justify-end gap-2 h-full"
+                    >
+                      <span className="text-xs font-extrabold text-[#091F5B] tabular-nums">
                         {d.count}
                       </span>
-                      <div className="w-full bg-slate-100 rounded-t-xl overflow-hidden h-36 flex items-end p-0.5">
+                      <div className="w-full max-w-[48px] bg-[#EDF4FB] border border-[#CBE0F1] rounded-t-xl h-36 flex items-end overflow-hidden">
                         <div
-                          className="w-full rounded-t-lg bg-gradient-to-t from-blue-600 to-indigo-500 transition-all duration-300 shadow-2xs"
+                          className={`w-full rounded-t-xl transition-all duration-700 ${
+                            isToday ? "bg-[#091F5B]" : "bg-[#3B63A8]"
+                          }`}
                           style={{ height: `${heightPercent}%` }}
                         />
                       </div>
-                      <span className="text-[11px] font-medium text-slate-500 text-center truncate w-full">
-                        {formatDateShort(d.date).split(",")[0]}
+                      <span className="text-[11px] font-semibold text-[#475569] text-center whitespace-nowrap">
+                        {formatDateShort(d.date)}
                       </span>
                     </div>
                   );
                 })}
               </div>
-            </div>
-          </div>
+            )}
+          </CardContent>
+        </Card>
 
-          {/* Monthly Revenue Card */}
-          <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-emerald-50/90 via-teal-50/40 to-emerald-100/50 border border-emerald-200/70 shadow-2xs flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between pb-4 border-b border-emerald-200/60 mb-5">
-                <span className="text-xs font-bold tracking-wider text-emerald-800 uppercase">
-                  Monthly Realized Income
-                </span>
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-white px-3 py-1 rounded-full shadow-2xs">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                  EMR Confirmed
-                </span>
-              </div>
-
-              <span className="text-xs font-semibold text-slate-600">Total Completed Transactions:</span>
-              <h2 className="text-3xl sm:text-4xl font-black tracking-tight font-mono text-emerald-700 mt-2">
-                {formatCurrency(monthlyRevenue)}
-              </h2>
-
-              <p className="text-xs text-slate-600 mt-4 leading-relaxed">
-                Revenues are automatically verified and recorded upon completion of patient treatment records by attending dentists.
-              </p>
-            </div>
-
-            <div className="pt-4 border-t border-emerald-200/60 flex items-center justify-between text-xs text-emerald-800 font-semibold">
-              <span>Auto-synchronized Supabase Ledger</span>
-              <span className="font-bold text-emerald-950 font-mono">This Month</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Doctor Performance Table Container */}
-        <div className="bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/70 shadow-2xs">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
-            <div className="space-y-0.5">
-              <h3 className="text-base font-bold text-slate-900 tracking-tight">
-                Doctor Performance &amp; Revenue Contribution
-              </h3>
-              <p className="text-xs text-slate-500">
-                Individual attending doctor productivity breakdown
-              </p>
-            </div>
-            <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <Stethoscope className="w-4 h-4" />
-            </div>
-          </div>
-
-          {doctorPerformance.length === 0 ? (
-            <div className="py-16 text-center text-slate-400 text-xs">
-              No clinical treatments recorded for this period yet.
-            </div>
-          ) : (
+        {/* DOCTOR PERFORMANCE TABLE */}
+        <Card className="border-[#BAD6EB] shadow-2xs bg-white rounded-2xl overflow-hidden">
+          <CardHeader className="pb-3 border-b border-[#CBE0F1] flex flex-row items-center justify-between">
+            <CardTitle className="text-base sm:text-lg font-bold flex items-center gap-2 text-[#091F5B]">
+              <Stethoscope className="w-5 h-5 text-[#3B63A8]" />
+              <span>Performa &amp; Kontribusi Dokter</span>
+            </CardTitle>
+            <span className="text-xs font-semibold text-[#3B63A8] tabular-nums">
+              {totalCompletedDoctorAppts} Konsultasi Terhitung
+            </span>
+          </CardHeader>
+          <CardContent className="p-0">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200/70 text-slate-400 uppercase tracking-wider text-[11px]">
-                    <th className="py-3.5 px-4 font-bold">Doctor Name</th>
-                    <th className="py-3.5 px-4 font-bold text-center">Patient Visits</th>
-                    <th className="py-3.5 px-4 font-bold text-right">Revenue Contribution</th>
+                  <tr className="bg-[#F6F6F6] border-b border-[#CBE0F1] text-[11px] font-bold text-[#475569] uppercase tracking-wider">
+                    <th className="py-3.5 px-6">Nama Dokter Gigi</th>
+                    <th className="py-3.5 px-6 text-center">Konsultasi Selesai</th>
+                    <th className="py-3.5 px-6 text-right">Total Pendapatan</th>
+                    <th className="py-3.5 px-6 text-right w-48">Porsi Kontribusi</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {doctorPerformance.map((d) => (
-                    <tr
-                      key={d.name}
-                      className="hover:bg-slate-50/80 transition-colors"
-                    >
-                      <td className="py-4 px-4 font-bold text-slate-900 flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 font-bold flex items-center justify-center text-xs">
-                          {d.name.slice(0, 2).toUpperCase()}
-                        </div>
-                        <span>Dr. {d.name}</span>
-                      </td>
-                      <td className="py-4 px-4 text-center font-mono font-medium text-slate-700">
-                        <span className="px-3 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">
-                          {d.appointments} Visits
-                        </span>
-                      </td>
-                      <td className="py-4 px-4 text-right font-mono font-black text-emerald-700 text-sm">
-                        {formatCurrency(d.revenue)}
+                <tbody className="divide-y divide-[#EDF4FB] text-sm">
+                  {doctorPerformance.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={4}
+                        className="py-10 text-center text-[#475569] text-sm"
+                      >
+                        Belum ada data performa dokter yang tercatat.
                       </td>
                     </tr>
-                  ))}
+                  ) : (
+                    doctorPerformance.map((doc) => {
+                      const sharePct =
+                        monthlyRevenue > 0
+                          ? Math.round((doc.revenue / monthlyRevenue) * 100)
+                          : 0;
+                      return (
+                        <tr
+                          key={doc.name}
+                          className="hover:bg-[#EDF4FB]/50 transition-colors"
+                        >
+                          <td className="py-4 px-6 font-bold text-[#091F5B]">
+                            drg. {doc.name}
+                          </td>
+                          <td className="py-4 px-6 text-center font-semibold text-[#3B63A8] tabular-nums">
+                            {doc.appointments}
+                          </td>
+                          <td className="py-4 px-6 text-right font-extrabold text-[#091F5B] tabular-nums">
+                            {formatCurrency(doc.revenue)}
+                          </td>
+                          <td className="py-4 px-6">
+                            <div className="flex items-center justify-end gap-2">
+                              <div className="w-24 h-2 bg-[#EDF4FB] rounded-full overflow-hidden border border-[#CBE0F1]">
+                                <div
+                                  className="h-full bg-[#3B63A8] rounded-full"
+                                  style={{ width: `${Math.min(sharePct, 100)}%` }}
+                                />
+                              </div>
+                              <span className="text-xs font-bold text-[#475569] tabular-nums w-9 text-right">
+                                {sharePct}%
+                              </span>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })
+                  )}
                 </tbody>
               </table>
             </div>
-          )}
-        </div>
+          </CardContent>
+        </Card>
       </main>
     </div>
   );

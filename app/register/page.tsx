@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import { ArrowRight, Loader2, UserPlus, UserCheck } from "lucide-react";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -11,27 +12,24 @@ export default function RegisterPage() {
 
   const [activeTab, setActiveTab] = useState<"new" | "existing">("new");
 
-  // State Pasien Baru
   const [fullName, setFullName] = useState("");
   const [dateOfBirth, setDateOfBirth] = useState("");
-  const [gender, setGender] = useState<"male" | "female">("male");
+  const [gender, setGender] = useState<"male" | "female">("female");
   const [newPhone, setNewPhone] = useState("");
 
-  // State Pasien Lama
   const [existingPhone, setExistingPhone] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
   const [successNotice, setSuccessNotice] = useState("");
 
-  // ─── 1. SUBMIT PASIEN BARU ───────────────────────────────────────────────
   const handleSubmitNewPatient = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
     setSuccessNotice("");
 
     if (!fullName.trim() || !dateOfBirth || !gender || !newPhone.trim()) {
-      setErrorMsg("Full name, date of birth, gender, and phone number are all required.");
+      setErrorMsg("Nama lengkap, tanggal lahir, jenis kelamin, dan nomor WhatsApp wajib diisi.");
       return;
     }
 
@@ -53,17 +51,17 @@ export default function RegisterPage() {
 
       if (!res.ok) {
         if (data.error === "already_registered") {
-          setErrorMsg("Phone number already registered. Redirecting to Returning Patient...");
+          setErrorMsg("Nomor WhatsApp sudah terdaftar. Mengalihkan ke tab Pasien Lama...");
           setExistingPhone(newPhone.trim());
           setTimeout(() => {
             setActiveTab("existing");
-            setErrorMsg("Your phone number is already registered in the system. Simply click 'Access Dashboard'.");
+            setErrorMsg("Nomor Anda sudah tercatat di sistem. Klik 'Masuk ke Dashboard'.");
           }, 1200);
           setLoading(false);
           return;
         }
 
-        setErrorMsg(data.message || data.error || "Failed to register patient.");
+        setErrorMsg(data.message || data.error || "Gagal mendaftarkan pasien.");
         setLoading(false);
         return;
       }
@@ -78,19 +76,18 @@ export default function RegisterPage() {
       router.push("/patient/dashboard");
       router.refresh();
     } catch {
-      setErrorMsg("Failed to connect to the clinic server. Please check your internet connection.");
+      setErrorMsg("Gagal terhubung ke server klinik. Periksa koneksi internet Anda.");
       setLoading(false);
     }
   };
 
-  // ─── 2. SUBMIT PASIEN LAMA ───────────────────────────────────────────────
   const handleSubmitExistingPatient = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg("");
     setSuccessNotice("");
 
     if (!existingPhone.trim()) {
-      setErrorMsg("Please enter your phone number.");
+      setErrorMsg("Masukkan nomor WhatsApp Anda.");
       return;
     }
 
@@ -109,15 +106,15 @@ export default function RegisterPage() {
 
       if (!res.ok) {
         if (data.error === "not_found") {
-          setErrorMsg("Phone number is not registered yet. Please select the 'New Patient' tab to register.");
+          setErrorMsg("Nomor belum terdaftar. Silakan pilih tab 'Pasien Baru' untuk mendaftar.");
         } else {
-          setErrorMsg(data.message || data.error || "Failed to verify phone number.");
+          setErrorMsg(data.message || data.error || "Gagal memverifikasi nomor WhatsApp.");
         }
         setLoading(false);
         return;
       }
 
-      setSuccessNotice(`Welcome back, ${data.patient?.full_name}! Loading your dashboard...`);
+      setSuccessNotice(`Selamat datang kembali, ${data.patient?.full_name}! Membuka dasbor pasien...`);
 
       if (data.email && data.password) {
         await supabase.auth.signInWithPassword({
@@ -129,37 +126,39 @@ export default function RegisterPage() {
       router.push("/patient/dashboard");
       router.refresh();
     } catch {
-      setErrorMsg("Failed to connect to the clinic server. Please check your internet connection.");
+      setErrorMsg("Gagal terhubung ke server klinik. Periksa koneksi internet Anda.");
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-slate-50 font-sans">
-      <div className="w-full max-w-lg bg-white rounded-3xl shadow-xl border border-slate-100 p-6 sm:p-8 relative">
-        <Link
-          href="/"
-          className="inline-flex items-center text-xs font-semibold text-slate-500 hover:text-slate-700 mb-6 transition-colors"
-        >
-          ← Back to Home
-        </Link>
+    <div className="min-h-screen flex items-center justify-center p-4 sm:p-6 bg-[#F6F6F6] font-sans">
+      <div className="w-full max-w-2xl bg-white rounded-3xl shadow-sm border border-[#BAD6EB] p-7 sm:p-10 relative animate-fade-in">
+        <div className="flex items-center justify-between mb-6">
+          <Link
+            href="/"
+            className="inline-flex items-center text-xs font-semibold text-[#475569] hover:text-[#091F5B] transition-colors"
+          >
+            ← Kembali ke Beranda
+          </Link>
+          <span className="font-heading font-extrabold text-sm text-[#091F5B]">
+            NielCare Dental
+          </span>
+        </div>
 
-        {/* Brand Header */}
         <div className="mb-6">
-          <div className="mb-3">
-            <span className="text-3xl font-extrabold tracking-tight font-sans">
-              <span className="text-slate-900">Niel</span>
-              <span className="text-emerald-600">Care</span>
-            </span>
-          </div>
-          <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Patient Registration &amp; Sign In</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Your phone number serves as your unique patient ID at NielCare Dental.
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#3B63A8] block mb-1.5">
+            PENDAFTARAN PASIEN BARU · 4 DATA ESENSIAL
+          </span>
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-[#091F5B] tracking-tight">
+            Buat Rekam Medis Pasien NielCare
+          </h1>
+          <p className="text-xs sm:text-sm text-[#475569] mt-1">
+            Nomor WhatsApp Anda berfungsi sebagai ID pasien resmi di NielCare Dental.
           </p>
         </div>
 
-        {/* Tab Selector: Pasien Baru vs Pasien Lama */}
-        <div className="grid grid-cols-2 p-1.5 bg-slate-100 rounded-xl mb-6">
+        <div className="grid grid-cols-2 p-1 bg-[#EDF4FB] border border-[#BAD6EB] rounded-2xl mb-6">
           <button
             type="button"
             onClick={() => {
@@ -167,13 +166,14 @@ export default function RegisterPage() {
               setErrorMsg("");
               setSuccessNotice("");
             }}
-            className={`py-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all text-center cursor-pointer ${
+            className={`py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === "new"
-                ? "bg-white text-emerald-800 shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-[#091F5B] text-white shadow-xs"
+                : "text-[#091F5B] hover:bg-white/60"
             }`}
           >
-            New Patient
+            <UserPlus className="w-3.5 h-3.5" />
+            <span>Pasien Baru</span>
           </button>
 
           <button
@@ -183,145 +183,146 @@ export default function RegisterPage() {
               setErrorMsg("");
               setSuccessNotice("");
             }}
-            className={`py-2.5 text-xs sm:text-sm font-bold rounded-lg transition-all text-center cursor-pointer ${
+            className={`py-2.5 text-xs sm:text-sm font-bold rounded-xl transition-all flex items-center justify-center gap-2 cursor-pointer ${
               activeTab === "existing"
-                ? "bg-white text-emerald-800 shadow-xs"
-                : "text-slate-500 hover:text-slate-800"
+                ? "bg-[#091F5B] text-white shadow-xs"
+                : "text-[#091F5B] hover:bg-white/60"
             }`}
           >
-            Returning Patient
+            <UserCheck className="w-3.5 h-3.5" />
+            <span>Pasien Lama</span>
           </button>
         </div>
 
-        {/* Alerts */}
         {errorMsg && (
-          <div className="text-xs text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3.5 mb-5 font-medium">
+          <div className="text-xs text-[#9E333E] bg-[#FBF0F1] border border-[#E9B3B8] rounded-xl p-3.5 mb-5 font-medium">
             {errorMsg}
           </div>
         )}
 
         {successNotice && (
-          <div className="text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl p-3.5 mb-5 font-medium">
+          <div className="text-xs text-[#091F5B] bg-[#EDF4FB] border border-[#BAD6EB] rounded-xl p-3.5 mb-5 font-semibold">
             {successNotice}
           </div>
         )}
 
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* TAB 1: FORM PASIEN BARU */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {activeTab === "new" && (
+        {activeTab === "new" ? (
           <form onSubmit={handleSubmitNewPatient} className="space-y-4" autoComplete="off">
             <div>
-              <label className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase block mb-1">
-                Full Name *
+              <label className="text-xs font-semibold text-[#091F5B] block mb-1.5">
+                Nama Lengkap *
               </label>
               <input
                 type="text"
                 required
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g., Jane Doe"
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-600 focus:bg-white transition-all text-slate-800"
+                placeholder="Jane Doe"
+                className="w-full px-4 py-3 rounded-xl text-sm bg-[#F6F6F6] border border-[#BAD6EB] focus:outline-none focus:border-[#3B63A8] focus:ring-2 focus:ring-[#3B63A8]/20 focus:bg-white transition-all text-[#091F5B]"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase block mb-1">
-                  Date of Birth *
+                <label className="text-xs font-semibold text-[#091F5B] block mb-1.5">
+                  Tanggal Lahir *
                 </label>
                 <input
                   type="date"
                   required
                   value={dateOfBirth}
                   onChange={(e) => setDateOfBirth(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-600 focus:bg-white transition-all text-slate-800"
+                  className="w-full px-4 py-3 rounded-xl text-sm bg-[#F6F6F6] border border-[#BAD6EB] focus:outline-none focus:border-[#3B63A8] focus:ring-2 focus:ring-[#3B63A8]/20 focus:bg-white transition-all text-[#091F5B]"
                 />
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase block mb-1">
-                  Gender *
+                <label className="text-xs font-semibold text-[#091F5B] block mb-1.5">
+                  Jenis Kelamin *
                 </label>
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value as "male" | "female")}
-                  className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-600 focus:bg-white transition-all text-slate-800 h-[42px]"
+                  className="w-full px-4 py-3 rounded-xl text-sm bg-[#F6F6F6] border border-[#BAD6EB] focus:outline-none focus:border-[#3B63A8] focus:ring-2 focus:ring-[#3B63A8]/20 focus:bg-white transition-all text-[#091F5B] h-[46px]"
                 >
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
+                  <option value="female">Perempuan</option>
+                  <option value="male">Laki-laki</option>
                 </select>
               </div>
             </div>
 
             <div>
-              <label className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase block mb-1">
-                Phone Number (WhatsApp) *
+              <label className="text-xs font-semibold text-[#091F5B] block mb-1.5">
+                Nomor WhatsApp Aktif * (Format: 08xx-xxxx-xxxx)
               </label>
               <input
                 type="tel"
                 required
                 value={newPhone}
                 onChange={(e) => setNewPhone(e.target.value)}
-                placeholder="08123456789"
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-600 focus:bg-white transition-all text-slate-800"
+                placeholder="081244790007"
+                className="w-full px-4 py-3 rounded-xl text-sm bg-[#F6F6F6] border border-[#CBE0F1] focus:outline-none focus:border-[#3B63A8] focus:ring-2 focus:ring-[#3B63A8]/20 focus:bg-white transition-all text-[#091F5B] tabular-nums"
               />
-              <p className="text-[10px] text-slate-400 mt-1">
-                This number will be registered as your unique patient ID at the clinic.
-              </p>
             </div>
 
-            <div className="pt-3">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {loading ? "Registering Patient..." : "Register & Access Dashboard"}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 px-6 bg-[#091F5B] hover:bg-[#112B70] active:scale-[0.99] text-white text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Mendaftarkan Pasien...
+                </>
+              ) : (
+                <>
+                  Buat Akun &amp; Lanjut ke Dashboard <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
           </form>
-        )}
-
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {/* TAB 2: FORM PASIEN LAMA */}
-        {/* ═══════════════════════════════════════════════════════════════════ */}
-        {activeTab === "existing" && (
+        ) : (
           <form onSubmit={handleSubmitExistingPatient} className="space-y-4" autoComplete="off">
             <div>
-              <label className="text-[11px] font-semibold tracking-wider text-slate-500 uppercase block mb-1">
-                Enter Registered Phone Number *
+              <label className="text-xs font-semibold text-[#091F5B] block mb-1.5">
+                Masukkan Nomor WhatsApp Terdaftar *
               </label>
               <input
                 type="tel"
                 required
                 value={existingPhone}
                 onChange={(e) => setExistingPhone(e.target.value)}
-                placeholder="e.g., 08123456789"
-                className="w-full px-3.5 py-2.5 rounded-xl text-xs sm:text-sm bg-slate-50 border border-slate-200 focus:outline-none focus:border-emerald-600 focus:bg-white transition-all text-slate-800"
+                placeholder="Contoh: 081244790007"
+                className="w-full px-4 py-3 rounded-xl text-sm bg-[#F6F6F6] border border-[#BAD6EB] focus:outline-none focus:border-[#3B63A8] focus:ring-2 focus:ring-[#3B63A8]/20 focus:bg-white transition-all text-[#091F5B] tabular-nums"
               />
-              <p className="text-[11px] text-slate-500 mt-2 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
-                The system will match your number with your existing records automatically without requiring a password.
+              <p className="text-xs text-[#475569] mt-2.5 leading-relaxed bg-[#F6F6F6] p-3.5 rounded-xl border border-[#CBE0F1]">
+                Sistem akan mencocokkan nomor WhatsApp Anda dengan rekam medis yang sudah ada tanpa membutuhkan kata sandi.
               </p>
             </div>
 
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-98 text-white text-xs sm:text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50"
-              >
-                {loading ? "Looking Up Patient Data..." : "Access Dashboard"}
-              </button>
-            </div>
+            <button
+              type="submit"
+              disabled={loading}
+              className="w-full h-12 px-6 bg-[#091F5B] hover:bg-[#112B70] active:scale-[0.99] text-white text-sm font-bold rounded-xl transition-all shadow-xs cursor-pointer disabled:opacity-50 flex items-center justify-center gap-2"
+            >
+              {loading ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" /> Mencari Data Pasien...
+                </>
+              ) : (
+                <>
+                  Masuk ke Dashboard <ArrowRight className="w-4 h-4" />
+                </>
+              )}
+            </button>
           </form>
         )}
 
-        <div className="mt-6 pt-5 border-t border-slate-100 text-center">
-          <p className="text-xs text-slate-500">
-            Staff &amp; doctor access?{" "}
-            <Link href="/login" className="font-semibold text-emerald-700 hover:text-emerald-800 underline">
-              Staff Sign In Here
+        <div className="mt-6 pt-5 border-t border-[#CBE0F1] text-center">
+          <p className="text-xs text-[#475569]">
+            Akses staf klinik &amp; dokter?{" "}
+            <Link href="/login" className="font-bold text-[#3B63A8] hover:text-[#091F5B] underline">
+              Masuk Staf di Sini
             </Link>
           </p>
         </div>

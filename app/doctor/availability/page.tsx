@@ -8,18 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { getDayName } from "@/lib/utils/formatters";
 import type { DoctorSchedule } from "@/types";
-import {
-  Calendar,
-  Clock,
-  PlusCircle,
-  Trash2,
-  Power,
-  CalendarDays,
-  Sparkles,
-  ArrowRight
-} from "lucide-react";
+import { Calendar, Clock, PlusCircle, Trash2, Power } from "lucide-react";
+
+const DAYS_ID = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 export default function DoctorAvailabilityPage() {
   const supabase = createClient();
@@ -90,7 +82,7 @@ export default function DoctorAvailabilityPage() {
   };
 
   const deleteSchedule = async (id: string) => {
-    if (!confirm("Remove this practice slot from your recurring schedule?")) return;
+    if (!confirm("Hapus sesi praktik ini dari jadwal mingguan Anda?")) return;
     try {
       await supabase.from("doctor_schedules").delete().eq("id", id);
       setSchedules((prev) => prev.filter((s) => s.id !== id));
@@ -112,162 +104,164 @@ export default function DoctorAvailabilityPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-[#F6F6F6]">
         <Sidebar />
-        <main className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-slate-200 rounded w-72 mb-6"></div>
-          <div className="h-64 bg-white rounded-xl border border-slate-200 mb-6"></div>
-          <div className="h-48 bg-white rounded-xl border border-slate-200"></div>
+        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+          <div className="h-28 bg-[#E2E8F0] rounded-3xl mb-6" />
+          <div className="h-64 bg-white rounded-3xl border border-[#BAD6EB]" />
         </main>
       </div>
     );
   }
 
+  const activeCount = schedules.filter((s) => s.is_available).length;
+
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
       <Sidebar />
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-2 border border-blue-200/60">
-              <CalendarDays className="w-3.5 h-3.5" />
-              <span>Manajemen Jam Praktik</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              Ketersediaan Jadwal Praktik
+            <span className="text-xs font-semibold text-[#475569] block mb-1">
+              Portal Dokter / Pengaturan Jam Praktik &amp; Ketersediaan Slot
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+              Pengaturan Jam Praktik Mingguan
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Atur hari dan durasi praktik mingguan yang terbuka untuk reservasi pasien klinik.
-            </p>
           </div>
 
           <Link href="/doctor/schedule">
-            <Button
-              variant="outline"
-              size="sm"
-              className="bg-white border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-xl text-xs h-10 px-4 shadow-2xs"
-            >
-              <Calendar className="w-3.5 h-3.5 mr-1.5" />
-              Lihat Kalender Pasien
+            <Button variant="outline" size="sm" className="rounded-full h-10 px-4">
+              <Calendar className="w-4 h-4 text-[#3B63A8]" />
+              <span>Lihat Kalender Pasien</span>
             </Button>
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Form Tambah Jadwal */}
-          <div className="lg:col-span-1">
-            <div className="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-sm space-y-5">
-              <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
-                <div className="w-9 h-9 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center">
-                  <PlusCircle className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 className="text-sm font-bold text-slate-900">Tambah Sesi Praktik</h3>
-                  <p className="text-xs text-slate-400">Atur hari dan durasi per pasien</p>
-                </div>
+        {/* Midnight Navy Overview Banner */}
+        <div className="bg-[#091F5B] border border-[#3B63A8] rounded-3xl p-6 sm:p-7 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#BAD6EB] block mb-1">
+              DURASI KONSULTASI TERINTEGRASI TRIASE AI
+            </span>
+            <h2 className="text-xl sm:text-2xl font-extrabold text-white">
+              Jadwal Praktik Mingguan Anda
+            </h2>
+            <p className="text-xs sm:text-sm text-[#BAD6EB] mt-1">
+              Perubahan hari &amp; jam buka otomatis menyinkronkan slot kosong bagi pasien saat melakukan booking.
+            </p>
+          </div>
+          <span className="px-4 py-2 rounded-full bg-[#EDF4FB] text-[#091F5B] text-xs font-bold shrink-0">
+            ● Aktif: {activeCount} Sesi Hari
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Form Tambah Sesi */}
+          <div className="lg:col-span-4 bg-white rounded-3xl p-6 border border-[#BAD6EB] shadow-2xs space-y-5">
+            <div className="flex items-center gap-2.5 pb-4 border-b border-[#CBE0F1]">
+              <div className="w-9 h-9 rounded-2xl bg-[#EDF4FB] text-[#3B63A8] flex items-center justify-center">
+                <PlusCircle className="w-4 h-4" />
+              </div>
+              <div>
+                <h3 className="text-sm font-bold text-[#091F5B]">Tambah Sesi Praktik</h3>
+                <p className="text-xs text-[#475569]">Atur hari &amp; durasi slot pasien</p>
+              </div>
+            </div>
+
+            <div className="space-y-4">
+              <div className="space-y-1.5">
+                <Label>Hari Praktik</Label>
+                <Select
+                  value={newSchedule.day_of_week}
+                  onValueChange={(v) => setNewSchedule((p) => ({ ...p, day_of_week: v }))}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+                      <SelectItem key={d} value={d.toString()}>
+                        {DAYS_ID[d]}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
-              <div className="space-y-4">
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">Hari Praktik</Label>
-                  <Select
-                    value={newSchedule.day_of_week}
-                    onValueChange={(v) => setNewSchedule((p) => ({ ...p, day_of_week: v }))}
-                  >
-                    <SelectTrigger className="rounded-xl border-slate-200 text-xs sm:text-sm h-11 focus:ring-4 focus:ring-blue-50">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {[0, 1, 2, 3, 4, 5, 6].map((d) => (
-                        <SelectItem key={d} value={d.toString()}>
-                          {getDayName(d)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="space-y-1.5">
+                <Label>Durasi per Pasien (Menit)</Label>
+                <Input
+                  type="number"
+                  value={newSchedule.slot_duration_minutes}
+                  onChange={(e) =>
+                    setNewSchedule((p) => ({ ...p, slot_duration_minutes: e.target.value }))
+                  }
+                  className="tabular-nums"
+                  placeholder="30"
+                />
+              </div>
 
+              <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">
-                    Durasi per Pasien (Menit)
-                  </Label>
+                  <Label>Jam Mulai</Label>
                   <Input
-                    type="number"
-                    value={newSchedule.slot_duration_minutes}
+                    type="time"
+                    value={newSchedule.start_time}
                     onChange={(e) =>
-                      setNewSchedule((p) => ({ ...p, slot_duration_minutes: e.target.value }))
+                      setNewSchedule((p) => ({ ...p, start_time: e.target.value }))
                     }
-                    className="rounded-xl border-slate-200 text-xs sm:text-sm h-11 focus:ring-4 focus:ring-blue-50 font-mono"
-                    placeholder="30"
+                    className="tabular-nums"
                   />
                 </div>
-
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">Jam Mulai</Label>
-                    <Input
-                      type="time"
-                      value={newSchedule.start_time}
-                      onChange={(e) =>
-                        setNewSchedule((p) => ({ ...p, start_time: e.target.value }))
-                      }
-                      className="rounded-xl border-slate-200 text-xs h-11 font-mono"
-                    />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">Jam Selesai</Label>
-                    <Input
-                      type="time"
-                      value={newSchedule.end_time}
-                      onChange={(e) =>
-                        setNewSchedule((p) => ({ ...p, end_time: e.target.value }))
-                      }
-                      className="rounded-xl border-slate-200 text-xs h-11 font-mono"
-                    />
-                  </div>
+                <div className="space-y-1.5">
+                  <Label>Jam Selesai</Label>
+                  <Input
+                    type="time"
+                    value={newSchedule.end_time}
+                    onChange={(e) =>
+                      setNewSchedule((p) => ({ ...p, end_time: e.target.value }))
+                    }
+                    className="tabular-nums"
+                  />
                 </div>
-
-                <Button
-                  onClick={addSchedule}
-                  disabled={saving}
-                  className="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white rounded-xl text-xs font-semibold h-11 mt-2 shadow-sm hover:shadow transition-all cursor-pointer disabled:opacity-50"
-                >
-                  {saving ? "Menyimpan Jadwal..." : "+ Tambahkan Sesi Praktik"}
-                </Button>
               </div>
+
+              <Button
+                onClick={addSchedule}
+                disabled={saving}
+                className="w-full bg-[#091F5B] hover:bg-[#112B70] text-white rounded-full h-11 font-bold"
+              >
+                {saving ? "Menyimpan Jadwal..." : "+ Tambahkan Sesi Praktik"}
+              </Button>
             </div>
           </div>
 
-          {/* Daftar Jadwal */}
-          <div className="lg:col-span-2">
-            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm space-y-5">
-              <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+          {/* Daftar Sesi Praktik */}
+          <div className="lg:col-span-8 space-y-5">
+            <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#BAD6EB] shadow-2xs space-y-5">
+              <div className="flex items-center justify-between pb-4 border-b border-[#CBE0F1]">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-700 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-2xl bg-[#EDF4FB] text-[#3B63A8] flex items-center justify-center">
                     <Clock className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="text-sm font-bold text-slate-900">
-                      Sesi Praktik Aktif
-                    </h3>
-                    <p className="text-xs text-slate-400">Total {schedules.length} slot ketersediaan dokter</p>
+                    <h3 className="text-base font-bold text-[#091F5B]">Konfigurasi Hari &amp; Jam Buka</h3>
+                    <p className="text-xs text-[#475569]">Total {schedules.length} sesi ketersediaan dokter</p>
                   </div>
                 </div>
-                <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
-                  {schedules.filter((s) => s.is_available).length} Aktif
+                <span className="text-xs font-bold px-3 py-1 rounded-full bg-[#EDF4FB] text-[#091F5B] border border-[#BAD6EB]">
+                  {activeCount} Aktif
                 </span>
               </div>
 
               {schedules.length === 0 ? (
-                <div className="text-center py-16 px-4 bg-slate-50/60 border border-dashed border-slate-200 rounded-3xl">
-                  <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                    <Calendar className="w-6 h-6" />
-                  </div>
-                  <h4 className="text-sm font-bold text-slate-800">Belum Ada Jadwal Praktik</h4>
-                  <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
-                    Pasien tidak dapat melakukan reservasi jika jadwal ketersediaan Anda masih kosong. Silakan tambahkan jadwal di samping.
+                <div className="text-center py-14 px-4 bg-[#F6F6F6] border border-dashed border-[#BAD6EB] rounded-2xl">
+                  <h4 className="text-sm font-bold text-[#091F5B]">Belum Ada Jadwal Praktik</h4>
+                  <p className="text-xs text-[#475569] mt-1 max-w-sm mx-auto">
+                    Tambahkan hari dan jam praktik di formulir samping agar pasien dapat melakukan reservasi jadwal.
                   </p>
                 </div>
               ) : (
@@ -275,39 +269,40 @@ export default function DoctorAvailabilityPage() {
                   {schedules.map((s) => (
                     <div
                       key={s.id}
-                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 rounded-2xl border transition-all duration-200 ${
+                      className={`flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl border transition-all ${
                         s.is_available
-                          ? "bg-white border-slate-200/80 shadow-2xs hover:shadow-xs"
-                          : "bg-slate-50/70 border-slate-200 opacity-60"
+                          ? "bg-[#F6F6F6] border-[#CBE0F1]"
+                          : "bg-white border-[#BAD6EB] opacity-65"
                       }`}
                     >
                       <div className="flex items-center gap-3.5">
                         <div
-                          className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-xs shadow-2xs ${
+                          className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-xs ${
                             s.is_available
-                              ? "bg-emerald-50 text-emerald-700 border border-emerald-100"
-                              : "bg-slate-100 text-slate-400"
+                              ? "bg-[#091F5B] text-white"
+                              : "bg-[#E2E8F0] text-[#475569]"
                           }`}
                         >
-                          {getDayName(s.day_of_week).slice(0, 3)}
+                          {DAYS_ID[s.day_of_week]?.slice(0, 3) || "Har"}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="font-bold text-sm text-slate-900">
-                              {getDayName(s.day_of_week)}
+                            <h4 className="font-bold text-sm text-[#091F5B]">
+                              {DAYS_ID[s.day_of_week]}
                             </h4>
                             <span
-                              className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full ${
+                              className={`text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full ${
                                 s.is_available
-                                  ? "bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                  : "bg-slate-200 text-slate-600"
+                                  ? "bg-[#EDF4FB] text-[#3B63A8] border border-[#BAD6EB]"
+                                  : "bg-[#FBF0F1] text-[#9E333E] border border-[#E9B3B8]"
                               }`}
                             >
-                              {s.is_available ? "Buka" : "Nonaktif"}
+                              {s.is_available ? "✓ Aktif" : "Dijeda"}
                             </span>
                           </div>
-                          <p className="text-xs text-slate-500 mt-0.5 font-mono">
-                            {s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)} WIB • <span className="font-sans">{s.slot_duration_minutes} mnt / pasien</span>
+                          <p className="text-xs text-[#475569] mt-0.5 tabular-nums">
+                            {s.start_time.slice(0, 5)} – {s.end_time.slice(0, 5)} WIB ·{" "}
+                            {s.slot_duration_minutes} mnt / sesi
                           </p>
                         </div>
                       </div>
@@ -317,22 +312,23 @@ export default function DoctorAvailabilityPage() {
                           variant="outline"
                           size="sm"
                           onClick={() => toggleAvailability(s.id, s.is_available)}
-                          className={`rounded-xl text-xs font-semibold h-9 px-3 shadow-2xs cursor-pointer ${
+                          className={`h-9 px-3.5 rounded-full text-xs font-bold ${
                             s.is_available
-                              ? "border-amber-200 text-amber-700 hover:bg-amber-50"
-                              : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                              ? "border-[#F2D18A] bg-[#FEF7E6] text-[#854D0E] hover:bg-[#FDEFC7]"
+                              : "border-[#BAD6EB] bg-[#EDF4FB] text-[#3B63A8]"
                           }`}
                         >
-                          <Power className="w-3.5 h-3.5 mr-1" />
-                          {s.is_available ? "Nonaktifkan" : "Aktifkan"}
+                          <Power className="w-3.5 h-3.5" />
+                          <span>{s.is_available ? "Jedakan" : "Aktifkan"}</span>
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => deleteSchedule(s.id)}
-                          className="h-9 px-3 text-xs text-rose-600 hover:bg-rose-50 rounded-xl font-semibold cursor-pointer"
+                          className="h-9 w-9 p-0 text-[#9E333E] hover:bg-[#FBF0F1] rounded-full"
+                          title="Hapus jadwal"
                         >
-                          <Trash2 className="w-3.5 h-3.5" />
+                          <Trash2 className="w-4 h-4" />
                         </Button>
                       </div>
                     </div>

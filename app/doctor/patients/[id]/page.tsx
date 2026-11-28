@@ -10,17 +10,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { getInitials, formatDate } from "@/lib/utils/formatters";
 import type { User, Appointment } from "@/types";
-import {
-  ArrowLeft,
-  Mail,
-  Phone,
-  Calendar,
-  Activity,
-  FileText,
-  UserCheck,
-  HeartPulse,
-  Clock
-} from "lucide-react";
+import { ArrowLeft, Mail, Phone, Calendar, HeartPulse, Clock } from "lucide-react";
 
 export default function DoctorPatientDetailPage() {
   const { id } = useParams();
@@ -66,123 +56,121 @@ export default function DoctorPatientDetailPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-[#F6F6F6]">
         <Sidebar />
-        <main className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-slate-200 rounded w-72 mb-6"></div>
-          <div className="h-44 bg-white rounded-xl border border-slate-200 mb-6"></div>
-          <div className="h-72 bg-white rounded-xl border border-slate-200"></div>
+        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+          <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
+          <div className="h-44 bg-white rounded-3xl border border-[#BAD6EB] mb-6" />
+          <div className="h-72 bg-white rounded-3xl border border-[#BAD6EB]" />
         </main>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
       <Sidebar />
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-2 border border-blue-200/60">
-              <UserCheck className="w-3.5 h-3.5" />
-              <span>Rekam Profil Pasien</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              Profil Pasien &amp; Riwayat Medis
+            <span className="text-xs font-semibold text-[#475569] block mb-1">
+              Portal Dokter / Profil Pasien &amp; Riwayat Rekam Medis
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+              {patient?.full_name || "Profil Pasien"} — Identitas &amp; Riwayat Klinis
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Informasi biometrik dasar dan kronologi janji temu konsultasi gigi pasien.
-            </p>
           </div>
 
           <Link href="/doctor/patients">
-            <Button
-              variant="outline"
-              size="sm"
-              className="bg-white border-slate-200 text-slate-700 hover:bg-slate-50 font-medium rounded-xl text-xs h-10 px-4 shadow-2xs"
-            >
-              <ArrowLeft className="w-3.5 h-3.5 mr-1.5" />
-              Kembali ke Direktori
+            <Button variant="outline" size="sm" className="rounded-full h-10 px-4">
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Kembali ke Direktori</span>
             </Button>
           </Link>
         </div>
 
-        {/* Patient Profile Bio Card */}
         {patient && (
-          <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm space-y-6">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-100">
+          <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#BAD6EB] shadow-2xs space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#CBE0F1]">
               <div className="flex items-center gap-4">
-                <Avatar className="h-16 w-16 rounded-2xl border border-slate-200/80 shadow-2xs">
-                  <AvatarFallback className="bg-blue-50 text-blue-700 text-xl font-bold rounded-2xl">
+                <Avatar className="h-16 w-16 rounded-2xl border border-[#BAD6EB]">
+                  <AvatarFallback className="bg-[#091F5B] text-white text-xl font-extrabold rounded-2xl">
                     {getInitials(patient.full_name)}
                   </AvatarFallback>
                 </Avatar>
                 <div>
                   <div className="flex items-center gap-2.5">
-                    <h2 className="text-xl sm:text-2xl font-extrabold text-slate-900">{patient.full_name}</h2>
-                    <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                    <h2 className="text-xl sm:text-2xl font-extrabold text-[#091F5B]">
+                      {patient.full_name}
+                    </h2>
+                    <span className="text-xs font-bold text-[#3B63A8] bg-[#EDF4FB] px-3 py-0.5 rounded-full border border-[#BAD6EB]">
                       Terdaftar Aktif
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 capitalize mt-1 flex items-center gap-2">
-                    <span>Jenis Kelamin: <strong className="text-slate-800">{patient.gender === "female" ? "Perempuan" : "Laki-laki"}</strong></span>
+                  <p className="text-xs text-[#475569] mt-1">
+                    Jenis Kelamin:{" "}
+                    <strong className="text-[#091F5B]">
+                      {patient.gender === "female" ? "Perempuan" : "Laki-laki"}
+                    </strong>
                   </p>
                 </div>
               </div>
 
-              <div className="px-5 py-3 rounded-2xl bg-blue-50/80 border border-blue-200/60 text-center sm:text-right shadow-2xs">
-                <span className="text-[10px] uppercase font-bold text-blue-700 tracking-wider">
-                  Total Riwayat Kunjungan
+              <div className="px-5 py-3 rounded-2xl bg-[#BAD6EB] border border-[#6F96D1] text-center sm:text-right">
+                <span className="text-[10px] uppercase font-bold text-[#091F5B] tracking-wider block">
+                  TOTAL RIWAYAT KUNJUNGAN
                 </span>
-                <p className="text-xl font-extrabold text-blue-900 font-mono mt-0.5">
+                <p className="text-xl font-extrabold text-[#091F5B] tabular-nums mt-0.5">
                   {appointments.length} Konsultasi
                 </p>
               </div>
             </div>
 
-            {/* Patient Vitals & Contact Grid */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3.5">
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-xs flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white text-blue-600 flex items-center justify-center shadow-2xs border border-slate-200/60">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              <div className="p-4 rounded-2xl bg-[#F6F6F6] border border-[#CBE0F1] text-xs flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white text-[#3B63A8] flex items-center justify-center border border-[#BAD6EB]">
                   <Mail className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-slate-400 font-medium">Alamat Email</p>
-                  <p className="font-semibold text-slate-900 truncate mt-0.5 font-mono">{patient.email || "-"}</p>
+                  <p className="text-[#475569] font-semibold">Alamat Email</p>
+                  <p className="font-bold text-[#091F5B] truncate mt-0.5 tabular-nums">
+                    {patient.email || "-"}
+                  </p>
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-xs flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white text-emerald-600 flex items-center justify-center shadow-2xs border border-slate-200/60">
+              <div className="p-4 rounded-2xl bg-[#F6F6F6] border border-[#CBE0F1] text-xs flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white text-[#3B63A8] flex items-center justify-center border border-[#BAD6EB]">
                   <Phone className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-slate-400 font-medium">Nomor WhatsApp</p>
-                  <p className="font-semibold text-slate-900 truncate mt-0.5 font-mono">{patient.phone || "-"}</p>
+                  <p className="text-[#475569] font-semibold">Nomor WhatsApp</p>
+                  <p className="font-bold text-[#091F5B] truncate mt-0.5 tabular-nums">
+                    {patient.phone || "-"}
+                  </p>
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-xs flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white text-indigo-600 flex items-center justify-center shadow-2xs border border-slate-200/60">
+              <div className="p-4 rounded-2xl bg-[#F6F6F6] border border-[#CBE0F1] text-xs flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white text-[#3B63A8] flex items-center justify-center border border-[#BAD6EB]">
                   <Calendar className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-slate-400 font-medium">Tanggal Lahir</p>
-                  <p className="font-semibold text-slate-900 truncate mt-0.5">
+                  <p className="text-[#475569] font-semibold">Tanggal Lahir</p>
+                  <p className="font-bold text-[#091F5B] truncate mt-0.5">
                     {patient.date_of_birth ? formatDate(patient.date_of_birth) : "-"}
                   </p>
                 </div>
               </div>
 
-              <div className="p-4 rounded-2xl bg-slate-50/80 border border-slate-200/60 text-xs flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-white text-rose-600 flex items-center justify-center shadow-2xs border border-slate-200/60">
+              <div className="p-4 rounded-2xl bg-[#F6F6F6] border border-[#CBE0F1] text-xs flex items-center gap-3">
+                <div className="w-9 h-9 rounded-xl bg-white text-[#3B63A8] flex items-center justify-center border border-[#BAD6EB]">
                   <HeartPulse className="w-4 h-4" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-slate-400 font-medium">Fisik (BB / TB)</p>
-                  <p className="font-semibold text-slate-900 truncate mt-0.5 font-mono">
+                  <p className="text-[#475569] font-semibold">Fisik (BB / TB)</p>
+                  <p className="font-bold text-[#091F5B] truncate mt-0.5 tabular-nums">
                     {patient.weight_kg ? `${patient.weight_kg} kg` : "-"} /{" "}
                     {patient.height_cm ? `${patient.height_cm} cm` : "-"}
                   </p>
@@ -192,30 +180,30 @@ export default function DoctorPatientDetailPage() {
           </div>
         )}
 
-        {/* History of Appointments */}
-        <div className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/80 shadow-sm space-y-6">
-          <div className="flex items-center gap-2.5 pb-4 border-b border-slate-100">
-            <div className="w-9 h-9 rounded-2xl bg-blue-50 text-blue-700 flex items-center justify-center">
+        <div className="bg-white rounded-3xl p-6 sm:p-7 border border-[#BAD6EB] shadow-2xs space-y-5">
+          <div className="flex items-center gap-2.5 pb-4 border-b border-[#CBE0F1]">
+            <div className="w-9 h-9 rounded-2xl bg-[#EDF4FB] text-[#3B63A8] flex items-center justify-center">
               <Clock className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Riwayat Janji Temu dengan Pasien</h3>
-              <p className="text-xs text-slate-400">Daftar kronologi pemeriksaan medis yang telah terjadwal</p>
+              <h2 className="text-base font-extrabold text-[#091F5B]">
+                Riwayat Konsultasi &amp; Rekam Medis (EMR)
+              </h2>
+              <p className="text-xs text-[#475569]">
+                Daftar kronologi pemeriksaan medis yang tercatat bersama Anda
+              </p>
             </div>
           </div>
 
           {appointments.length === 0 ? (
-            <div className="text-center py-16 px-4 bg-slate-50/60 border border-dashed border-slate-200 rounded-3xl">
-              <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
-                <Calendar className="w-6 h-6" />
-              </div>
-              <h4 className="text-sm font-bold text-slate-800">Belum Ada Riwayat Janji Temu</h4>
-              <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            <div className="text-center py-14 px-4 bg-[#F6F6F6] border border-dashed border-[#BAD6EB] rounded-2xl">
+              <h3 className="text-sm font-bold text-[#091F5B]">Belum Ada Riwayat Janji Temu</h3>
+              <p className="text-xs text-[#475569] mt-1">
                 Pasien ini belum memiliki riwayat konsultasi pemeriksaan klinis yang tercatat.
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-3.5">
               {appointments.map((a) => (
                 <AppointmentCard
                   key={a.id}

@@ -21,8 +21,6 @@ import {
   LogOut,
   Menu,
   X,
-  Shield,
-  Activity,
 } from "lucide-react";
 
 export function Sidebar() {
@@ -55,7 +53,7 @@ export function Sidebar() {
           full_name:
             authUser.user_metadata?.full_name ||
             authUser.email?.split("@")[0] ||
-            "User",
+            "Pengguna",
           is_active: true,
           created_at: new Date().toISOString(),
         };
@@ -89,53 +87,33 @@ export function Sidebar() {
     { label: string; href: string; icon: React.ElementType }[]
   > = {
     patient: [
-      { label: "Dashboard", href: "/patient/dashboard", icon: LayoutDashboard },
-      { label: "Book Appointment", href: "/patient/book", icon: CalendarPlus },
-      { label: "Appointments", href: "/patient/appointments", icon: Calendar },
-      { label: "My Profile", href: "/patient/profile", icon: UserIcon },
+      { label: "Ringkasan", href: "/patient/dashboard", icon: LayoutDashboard },
+      { label: "Pesan Janji AI", href: "/patient/book", icon: CalendarPlus },
+      { label: "Janji Temu Saya", href: "/patient/appointments", icon: Calendar },
+      { label: "Profil Saya", href: "/patient/profile", icon: UserIcon },
     ],
     doctor: [
-      { label: "Dashboard", href: "/doctor/dashboard", icon: LayoutDashboard },
-      { label: "Appointments", href: "/doctor/appointments", icon: Calendar },
-      { label: "Patients", href: "/doctor/patients", icon: Users },
-      { label: "Schedule", href: "/doctor/schedule", icon: Clock },
-      { label: "Availability", href: "/doctor/availability", icon: CalendarCheck },
+      { label: "Ringkasan & Antrean", href: "/doctor/dashboard", icon: LayoutDashboard },
+      { label: "Daftar Janji Pasien", href: "/doctor/appointments", icon: Calendar },
+      { label: "Jadwal Harian", href: "/doctor/schedule", icon: Clock },
+      { label: "Jam Praktik & Slot", href: "/doctor/availability", icon: CalendarCheck },
+      { label: "Direktori Pasien", href: "/doctor/patients", icon: Users },
     ],
     owner: [
-      { label: "Dashboard", href: "/owner/dashboard", icon: LayoutDashboard },
-      { label: "Doctors", href: "/owner/doctors", icon: Stethoscope },
-      { label: "Reports", href: "/owner/reports", icon: BarChart3 },
+      { label: "Analitik Klinik", href: "/owner/dashboard", icon: LayoutDashboard },
+      { label: "Manajemen Dokter", href: "/owner/doctors", icon: Stethoscope },
+      { label: "Laporan Keuangan", href: "/owner/reports", icon: BarChart3 },
     ],
   };
 
   const links = user ? roleLinks[user.role] || [] : [];
 
-  const colorStyles = {
-    patient: {
-      active:
-        "bg-emerald-500/10 text-emerald-700 font-bold border border-emerald-500/20 shadow-xs",
-      iconActive: "text-emerald-600",
-      roleBadge: "bg-emerald-50 text-emerald-700 border border-emerald-200/60",
-      accentDot: "bg-emerald-500",
-    },
-    doctor: {
-      active:
-        "bg-blue-500/10 text-blue-700 font-bold border border-blue-500/20 shadow-xs",
-      iconActive: "text-blue-600",
-      roleBadge: "bg-blue-50 text-blue-700 border border-blue-200/60",
-      accentDot: "bg-blue-500",
-    },
-    owner: {
-      active:
-        "bg-indigo-500/10 text-indigo-700 font-bold border border-indigo-500/20 shadow-xs",
-      iconActive: "text-indigo-600",
-      roleBadge: "bg-indigo-50 text-indigo-700 border border-indigo-200/60",
-      accentDot: "bg-indigo-500",
-    },
-  };
-
-  const userRole = (user?.role || "patient") as keyof typeof colorStyles;
-  const theme = colorStyles[userRole] || colorStyles.patient;
+  const sectionLabel =
+    user?.role === "owner"
+      ? "Menu Pemilik Klinik"
+      : user?.role === "doctor"
+      ? "Menu Dokter"
+      : "Menu Pasien";
 
   return (
     <>
@@ -156,23 +134,19 @@ export function Sidebar() {
       />
 
       {/* MOBILE NAVBAR HEADER */}
-      <div className="md:hidden sticky top-0 z-40 w-full border-b border-slate-200/80 bg-white/90 backdrop-blur-md px-4 h-16 flex items-center justify-between">
+      <div className="md:hidden sticky top-0 z-40 w-full border-b border-[#BAD6EB] bg-white/95 backdrop-blur-md px-4 h-16 flex items-center justify-between">
         <Link
           href={user ? `/${user.role}/dashboard` : "/login"}
-          className="flex items-center gap-2"
+          className="flex items-center"
         >
-          <div className="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center font-black shadow-xs">
-            N
-          </div>
-          <span className="text-xl font-extrabold tracking-tight font-sans">
-            <span className="text-slate-900">Niel</span>
-            <span className="text-emerald-600">Care</span>
+          <span className="font-heading text-lg font-extrabold tracking-tight text-[#091F5B]">
+            NielCare <span className="text-[#3B63A8]">Dental</span>
           </span>
         </Link>
         <button
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-          className="p-2 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 transition-colors"
-          aria-label="Toggle mobile menu"
+          className="p-2 rounded-xl border border-[#BAD6EB] text-[#091F5B] hover:bg-[#EDF4FB] transition-colors cursor-pointer"
+          aria-label="Buka menu navigasi"
         >
           {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
         </button>
@@ -180,63 +154,60 @@ export function Sidebar() {
 
       {/* SIDEBAR (DESKTOP) & MOBILE DRAWER */}
       <aside
-        className={`fixed top-0 left-0 z-50 h-screen w-64 bg-white/95 backdrop-blur-xl border-r border-slate-200/80 transform transition-transform duration-300 ease-in-out ${
+        className={`fixed top-0 left-0 z-50 h-screen w-64 bg-white border-r border-[#BAD6EB] transform transition-transform duration-300 ease-in-out ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
-        } md:translate-x-0 flex flex-col justify-between shadow-xs`}
+        } md:translate-x-0 flex flex-col justify-between shadow-2xs`}
       >
         {/* Sidebar Header & Navigation Links */}
         <div>
-          <div className="h-16 flex items-center justify-between px-6 border-b border-slate-100">
+          <div className="h-16 flex items-center justify-between px-6 border-b border-[#CBE0F1]">
             <Link
               href={user ? `/${user.role}/dashboard` : "/login"}
-              className="flex items-center gap-2.5 group"
+              className="flex items-center group"
               onClick={() => setMobileMenuOpen(false)}
             >
-              <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 text-white flex items-center justify-center font-black shadow-sm group-hover:scale-105 transition-transform">
-                N
-              </div>
-              <span className="text-xl font-extrabold tracking-tight font-sans">
-                <span className="text-slate-900">Niel</span>
-                <span className="text-emerald-600">Care</span>
+              <span className="font-heading text-xl font-extrabold tracking-tight text-[#091F5B] group-hover:text-[#3B63A8] transition-colors">
+                NielCare Dental
               </span>
             </Link>
             <button
               onClick={() => setMobileMenuOpen(false)}
-              className="md:hidden text-slate-400 hover:text-slate-600 p-1"
+              className="md:hidden text-[#475569] hover:text-[#091F5B] p-1 cursor-pointer"
+              aria-label="Tutup menu"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
           <div className="p-4 space-y-1.5">
-            <div className="flex items-center justify-between px-3 py-1 mb-2">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                Navigation
-              </span>
-              <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full capitalize ${theme.roleBadge}`}
-              >
-                {user?.role || "portal"}
+            <div className="px-3 py-1.5 mb-1">
+              <span className="text-[11px] font-bold text-[#475569] uppercase tracking-wider">
+                {sectionLabel}
               </span>
             </div>
 
             {links.map((link) => {
-              const isActive = pathname === link.href;
+              const isActive =
+                pathname === link.href ||
+                (link.href !== "/patient/dashboard" &&
+                  link.href !== "/doctor/dashboard" &&
+                  link.href !== "/owner/dashboard" &&
+                  pathname.startsWith(link.href));
               const Icon = link.icon;
               return (
                 <Link
                   key={link.href}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium transition-all duration-200 ${
+                  className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold transition-all duration-200 ${
                     isActive
-                      ? theme.active
-                      : "text-slate-600 hover:text-slate-900 hover:bg-slate-50/90"
+                      ? "bg-[#091F5B] text-white shadow-xs"
+                      : "text-[#091F5B] hover:bg-[#EDF4FB] hover:text-[#091F5B]"
                   }`}
                 >
                   <Icon
                     className={`w-4 h-4 shrink-0 transition-colors ${
-                      isActive ? theme.iconActive : "text-slate-400"
+                      isActive ? "text-[#BAD6EB]" : "text-[#3B63A8]"
                     }`}
                   />
                   <span>{link.label}</span>
@@ -248,26 +219,28 @@ export function Sidebar() {
 
         {/* Sidebar Footer (User Profile & Logout) */}
         {user && (
-          <div className="p-4 border-t border-slate-100 bg-slate-50/50">
-            <div className="flex items-center gap-3 p-2 rounded-2xl bg-white border border-slate-200/70 shadow-2xs mb-2.5">
+          <div className="p-4 border-t border-[#CBE0F1] bg-[#F6F6F6]/70">
+            <div className="flex items-center gap-3 p-2.5 rounded-2xl bg-[#F6F6F6] border border-[#CBE0F1] mb-2.5">
               <div className="relative">
-                <Avatar className="h-9 w-9 border border-slate-200">
-                  <AvatarFallback className="bg-emerald-50 text-emerald-800 font-bold text-xs">
+                <Avatar className="h-9 w-9 border border-[#BAD6EB]">
+                  <AvatarFallback className="bg-[#BAD6EB]/55 text-[#091F5B] font-bold text-xs">
                     {getInitials(user.full_name)}
                   </AvatarFallback>
                 </Avatar>
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full border-2 border-white ring-1 ring-emerald-500/20" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-[#3B63A8] rounded-full border-2 border-white" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-bold text-slate-800 truncate">
+                <p className="text-xs font-bold text-[#091F5B] truncate">
                   {user.full_name}
                 </p>
-                <p className="text-[10px] text-slate-500 truncate capitalize">
-                  {user.role === "owner"
-                    ? "Clinic Administrator"
+                <p className="text-[10px] text-[#475569] truncate">
+                  {user.phone
+                    ? `ID: ${user.phone}`
+                    : user.role === "owner"
+                    ? "Pemilik Klinik"
                     : user.role === "doctor"
-                    ? "Attending Doctor"
-                    : "Registered Patient"}
+                    ? "Dokter Gigi Praktik"
+                    : "Pasien Terdaftar"}
                 </p>
               </div>
             </div>
@@ -275,11 +248,11 @@ export function Sidebar() {
             <Button
               variant="ghost"
               size="sm"
-              className="w-full justify-center gap-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50 rounded-xl text-xs font-semibold cursor-pointer border border-rose-100/80 bg-white shadow-2xs h-9 transition-colors"
+              className="w-full justify-center gap-2 text-[#9E333E] hover:text-[#7F2932] hover:bg-[#F5E0E2] bg-[#FBF0F1] border border-[#E9B3B8] rounded-xl text-xs font-semibold cursor-pointer h-9 transition-colors"
               onClick={handleLogout}
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span>Sign Out</span>
+              <span>Keluar Akun</span>
             </Button>
           </div>
         )}
@@ -288,7 +261,7 @@ export function Sidebar() {
       {/* Overlay for mobile drawer */}
       {mobileMenuOpen && (
         <div
-          className="md:hidden fixed inset-0 bg-slate-900/20 z-40 backdrop-blur-xs transition-opacity"
+          className="md:hidden fixed inset-0 bg-[#091F5B]/25 z-40 backdrop-blur-xs transition-opacity"
           onClick={() => setMobileMenuOpen(false)}
         />
       )}

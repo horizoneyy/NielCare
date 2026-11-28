@@ -6,14 +6,7 @@ import { Sidebar } from "@/components/shared/Sidebar";
 import { Input } from "@/components/ui/input";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/utils/formatters";
-import {
-  Users,
-  Search,
-  Calendar,
-  ChevronRight,
-  UserCheck,
-  FileText
-} from "lucide-react";
+import { Search, ChevronRight, UserCheck } from "lucide-react";
 
 interface PatientRow {
   id: string;
@@ -56,13 +49,13 @@ export default function DoctorPatientsPage() {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50">
+      <div className="min-h-screen bg-[#F6F6F6]">
         <Sidebar />
-        <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-8 bg-slate-200 rounded w-72 mb-6"></div>
+        <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
+          <div className="h-8 bg-[#E2E8F0] rounded w-72 mb-6" />
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="h-28 bg-white rounded-xl border border-slate-200"></div>
-            <div className="h-28 bg-white rounded-xl border border-slate-200"></div>
+            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
+            <div className="h-28 bg-white rounded-2xl border border-[#BAD6EB]" />
           </div>
         </main>
       </div>
@@ -70,56 +63,51 @@ export default function DoctorPatientsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
       <Sidebar />
 
-      <main className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         {/* Top Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200/80">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#CBE0F1]">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-semibold mb-2 border border-blue-200/60">
-              <Users className="w-3.5 h-3.5" />
-              <span>Direktori Pasien Praktik</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
-              Daftar Pasien Anda
+            <span className="text-xs font-semibold text-[#475569] block mb-1">
+              Portal Dokter / Direktori &amp; Riwayat Rekam Medis Pasien
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[#091F5B]">
+              Direktori Pasien Klinik
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500 mt-1">
-              Pantau rekam jejak kunjungan, riwayat pemeriksaan, dan profil seluruh pasien klinik.
-            </p>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="flex items-center gap-3 px-4 py-2.5 bg-white rounded-2xl border border-slate-200/80 shadow-2xs">
-              <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center">
-                <UserCheck className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
-                  Total Pasien
-                </p>
-                <p className="text-base font-extrabold text-slate-900 font-mono">
-                  {patients.length} Pasien
-                </p>
-              </div>
+          <div className="flex items-center gap-3 px-4 py-2.5 bg-white rounded-2xl border border-[#BAD6EB] shadow-2xs">
+            <div className="w-9 h-9 rounded-xl bg-[#EDF4FB] text-[#3B63A8] flex items-center justify-center">
+              <UserCheck className="w-4 h-4" />
+            </div>
+            <div>
+              <p className="text-[10px] uppercase font-bold text-[#475569] tracking-wider">
+                Total Pasien Terdaftar
+              </p>
+              <p className="text-sm font-extrabold text-[#091F5B] tabular-nums">
+                {patients.length} Pasien
+              </p>
             </div>
           </div>
         </div>
 
         {/* Search Bar */}
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <Search className="w-4 h-4 text-[#475569] absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
           <Input
             type="text"
-            placeholder="Cari berdasarkan nama pasien atau alamat email..."
+            placeholder="Cari nama pasien atau alamat email..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="h-12 rounded-2xl bg-white border-slate-200/80 text-xs sm:text-sm focus:border-blue-500 focus:ring-4 focus:ring-blue-50 shadow-xs pl-11 pr-16"
+            className="h-12 bg-white pl-11 pr-20"
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-slate-600 font-semibold px-2 py-1 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+              className="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-[#3B63A8] hover:text-[#091F5B] font-bold px-2 py-1 rounded-lg cursor-pointer"
             >
               Reset
             </button>
@@ -128,46 +116,46 @@ export default function DoctorPatientsPage() {
 
         {/* Patient Grid List */}
         {filteredPatients.length === 0 ? (
-          <div className="text-center py-16 px-4 bg-white border border-dashed border-slate-200 rounded-3xl shadow-xs">
-            <div className="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+          <div className="text-center py-16 px-4 bg-white border border-dashed border-[#BAD6EB] rounded-3xl">
+            <div className="w-12 h-12 rounded-2xl bg-[#EDF4FB] text-[#3B63A8] flex items-center justify-center mx-auto mb-3">
               <Search className="w-6 h-6" />
             </div>
-            <h4 className="text-sm font-bold text-slate-800">
+            <h2 className="text-base font-bold text-[#091F5B]">
               {searchQuery ? "Pasien Tidak Ditemukan" : "Belum Ada Pasien"}
-            </h4>
-            <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+            </h2>
+            <p className="text-xs text-[#475569] mt-1 max-w-sm mx-auto">
               {searchQuery
                 ? `Tidak ada pasien yang cocok dengan kata kunci "${searchQuery}".`
-                : "Pasien yang menjadwalkan janji temu dengan Anda akan tercatat secara otomatis di sini."}
+                : "Pasien yang membuat janji konsultasi dengan Anda akan muncul di direktori ini."}
             </p>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredPatients.map((p) => (
               <Link key={p.id} href={`/doctor/patients/${p.id}`} className="group block">
-                <div className="bg-white rounded-3xl p-5 sm:p-6 border border-slate-200/80 hover:border-blue-300 hover:shadow-md transition-all duration-200 flex items-center justify-between gap-4 shadow-xs">
+                <div className="bg-white rounded-2xl p-5 sm:p-6 border border-[#BAD6EB] hover:border-[#3B63A8] hover:shadow-md transition-all duration-200 flex items-center justify-between gap-4 shadow-2xs">
                   <div className="flex items-center gap-3.5 min-w-0">
-                    <Avatar className="h-12 w-12 rounded-2xl border border-slate-200/80 flex-shrink-0">
-                      <AvatarFallback className="bg-blue-50 text-blue-700 font-bold text-sm rounded-2xl">
+                    <Avatar className="h-12 w-12 rounded-2xl border border-[#BAD6EB] shrink-0">
+                      <AvatarFallback className="bg-[#EDF4FB] text-[#091F5B] font-bold text-sm rounded-2xl">
                         {getInitials(p.full_name)}
                       </AvatarFallback>
                     </Avatar>
                     <div className="min-w-0">
-                      <h4 className="font-bold text-sm sm:text-base text-slate-900 group-hover:text-blue-600 transition-colors truncate">
+                      <h3 className="font-bold text-sm sm:text-base text-[#091F5B] group-hover:text-[#3B63A8] transition-colors truncate">
                         {p.full_name}
-                      </h4>
-                      <p className="text-xs text-slate-500 truncate mt-0.5 font-mono">{p.email}</p>
+                      </h3>
+                      <p className="text-xs text-[#475569] truncate mt-0.5 tabular-nums">{p.email}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3 flex-shrink-0">
+                  <div className="flex items-center gap-3 shrink-0">
                     <div className="text-right">
-                      <span className="text-base font-extrabold text-blue-700 font-mono">
+                      <span className="text-base font-extrabold text-[#3B63A8] tabular-nums">
                         {p.appointmentCount}
                       </span>
-                      <p className="text-[10px] text-slate-400 font-medium">Kunjungan</p>
+                      <p className="text-[10px] text-[#475569] font-semibold">Kunjungan</p>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-slate-300 group-hover:text-blue-500 group-hover:translate-x-0.5 transition-all" />
+                    <ChevronRight className="w-4 h-4 text-[#475569] group-hover:text-[#091F5B] group-hover:translate-x-0.5 transition-all" />
                   </div>
                 </div>
               </Link>

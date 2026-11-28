@@ -3,22 +3,22 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2",
+  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-[#3B63A8] focus:ring-offset-2",
   {
     variants: {
       variant: {
-        default: "border-transparent bg-green-100 text-green-700",
-        secondary: "border-transparent bg-slate-100 text-slate-700",
-        destructive: "border-transparent bg-red-100 text-red-700",
-        outline: "text-slate-700 border-slate-200",
-        pending: "border-transparent bg-yellow-100 text-yellow-800",
-        approved: "border-transparent bg-green-100 text-green-800",
-        rejected: "border-transparent bg-red-100 text-red-800",
-        done: "border-transparent bg-slate-100 text-slate-600",
-        cancelled: "border-transparent bg-gray-100 text-gray-600",
-        critical: "border-transparent bg-red-100 text-red-700 animate-pulse",
-        moderate: "border-transparent bg-amber-100 text-amber-700",
-        routine: "border-transparent bg-green-100 text-green-700",
+        default: "border-[#BAD6EB] bg-[#EDF4FB] text-[#091F5B]",
+        secondary: "border-[#CBE0F1] bg-[#F6F6F6] text-[#475569]",
+        destructive: "border-[#E9B3B8] bg-[#FBF0F1] text-[#9E333E]",
+        outline: "text-[#091F5B] border-[#BAD6EB] bg-white",
+        pending: "border-[#F2D18A] bg-[#FEF7E6] text-[#854D0E]",
+        approved: "border-[#BAD6EB] bg-[#EDF4FB] text-[#3B63A8]",
+        rejected: "border-[#E9B3B8] bg-[#FBF0F1] text-[#9E333E]",
+        done: "border-[#6F96D1]/60 bg-[#BAD6EB]/55 text-[#091F5B]",
+        cancelled: "border-[#CBE0F1] bg-[#F6F6F6] text-[#475569]",
+        critical: "border-[#E9B3B8] bg-[#FBF0F1] text-[#9E333E]",
+        moderate: "border-[#F2D18A] bg-[#FEF7E6] text-[#854D0E]",
+        routine: "border-[#BAD6EB] bg-[#EDF4FB] text-[#091F5B]",
       },
     },
     defaultVariants: {

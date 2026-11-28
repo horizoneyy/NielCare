@@ -1,20 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
 import { Sidebar } from "@/components/shared/Sidebar";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -22,119 +15,180 @@ import {
   DialogTitle,
   DialogTrigger,
   DialogDescription,
+  DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { getInitials } from "@/lib/utils/formatters";
 import type { Doctor } from "@/types";
 import {
   Stethoscope,
-  UserPlus,
-  Phone,
+  Plus,
   Mail,
+  Phone,
   Award,
-  ShieldCheck,
   CheckCircle2,
-  Sparkles,
+  AlertCircle,
+  Loader2,
+  Eye,
+  EyeOff,
+  Search,
 } from "lucide-react";
 
 const SPECIALIZATIONS = [
-  { id: "General Dentist", label: "General Dentist (General Dental Practitioner)", title: "" },
-  { id: "Orthodontist", label: "Orthodontist (Orthodontics Specialist)", title: "Sp.Ort" },
-  { id: "Periodontist", label: "Periodontist (Periodontics Specialist)", title: "Sp.Perio" },
-  { id: "Endodontist", label: "Endodontist (Endodontics & Restorative Specialist)", title: "Sp.KG" },
-  { id: "Prosthodontist", label: "Prosthodontist (Prosthodontics Specialist)", title: "Sp.Pros" },
-  { id: "Oral Surgeon", label: "Oral Surgeon (Oral & Maxillofacial Surgery)", title: "Sp.BM" },
-  { id: "Pediatric Dentist", label: "Pediatric Dentist (Pedodontics Specialist)", title: "Sp.KGA" },
+  "General Dentist",
+  "Orthodontist",
+  "Periodontist",
+  "Endodontist",
+  "Prosthodontist",
+  "Oral Surgeon",
+  "Pediatric Dentist",
 ];
 
+const SPECIALIZATION_LABELS: Record<string, string> = {
+  "General Dentist": "Dokter Gigi Umum",
+  Orthodontist: "Spesialis Ortodonti (Behel)",
+  Periodontist: "Spesialis Periodonsia (Gusi)",
+  Endodontist: "Spesialis Konservasi & Saluran Akar",
+  Prosthodontist: "Spesialis Prostodonsia (Gigi Tiruan)",
+  "Oral Surgeon": "Spesialis Bedah Mulut",
+  "Pediatric Dentist": "Spesialis Kedokteran Gigi Anak",
+};
+
 export default function OwnerDoctorsPage() {
-  const supabase = createClient();
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [modalOpen, setModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [dialogOpen, setDialogOpen] = useState(false);
   const [error, setError] = useState("");
+  const [successMsg, setSuccessMsg] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSpecFilter, setSelectedSpecFilter] = useState("ALL");
+
   const [form, setForm] = useState({
     full_name: "",
     email: "",
     username: "",
     phone: "",
     password: "",
-    specialization: "",
+    specialization: "General Dentist",
     bio: "",
     years_experience: "3",
   });
 
-  useEffect(() => {
-    async function fetchDoctors() {
-      try {
-        const res = await fetch("/api/doctors");
-        if (res.ok) {
-          const data = await res.json();
-          setDoctors(data);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
+  const fetchDoctors = async () => {
+    try {
+      const res = await fetch("/api/doctors");
+      if (res.ok) {
+        const data = await res.json();
+        setDoctors(Array.isArray(data) ? data : data?.doctors || []);
       }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
     }
-    fetchDoctors();
+  };
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/doctors")
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return res.json();
+      })
+      .then((data) => {
+        if (active && data) {
+          setDoctors(Array.isArray(data) ? data : data?.doctors || []);
+        }
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
-  const handleCreate = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setSaving(true);
     setError("");
+    setSuccessMsg("");
+
     try {
       const res = await fetch("/api/doctors", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...form,
-          years_experience: parseInt(form.years_experience) || 0,
+          full_name: form.full_name,
+          email: form.email,
+          username: form.username,
+          phone: form.phone,
+          password: form.password,
+          specialization: form.specialization,
+          bio: form.bio,
+          years_experience: Number(form.years_experience) || 0,
         }),
       });
+
       const data = await res.json();
       if (!res.ok) {
-        setError(data.error || "Failed to create doctor account");
-        setSaving(false);
+        setError(data.error || "Gagal mendaftarkan dokter baru.");
         return;
       }
-      setDialogOpen(false);
+
+      setSuccessMsg(`Akun drg. ${form.full_name} berhasil didaftarkan ke klinik.`);
+      setModalOpen(false);
       setForm({
         full_name: "",
         email: "",
         username: "",
         phone: "",
         password: "",
-        specialization: "",
+        specialization: "General Dentist",
         bio: "",
         years_experience: "3",
       });
-
-      const refreshRes = await fetch("/api/doctors");
-      if (refreshRes.ok) {
-        const refreshed = await refreshRes.json();
-        setDoctors(refreshed);
-      }
-    } catch (err) {
-      console.error(err);
-      setError("Server connection failed");
+      await fetchDoctors();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Terjadi kesalahan sistem.");
     } finally {
       setSaving(false);
     }
   };
 
+  const filteredDoctors = doctors.filter((doc) => {
+    const matchesSpec =
+      selectedSpecFilter === "ALL" || doc.specialization === selectedSpecFilter;
+    const q = searchQuery.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      (doc.user?.full_name || "").toLowerCase().includes(q) ||
+      (doc.specialization || "").toLowerCase().includes(q) ||
+      (SPECIALIZATION_LABELS[doc.specialization] || "").toLowerCase().includes(q) ||
+      (doc.user?.email || "").toLowerCase().includes(q) ||
+      (doc.user?.username || "").toLowerCase().includes(q);
+    return matchesSpec && matchesSearch;
+  });
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-50/60">
+      <div className="min-h-screen bg-[#F6F6F6]">
         <Sidebar />
-        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse">
-          <div className="h-16 bg-slate-200 rounded-3xl mb-8" />
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="h-44 bg-white rounded-3xl border border-slate-200/60 p-6" />
-            <div className="h-44 bg-white rounded-3xl border border-slate-200/60 p-6" />
+        <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 animate-pulse space-y-6">
+          <div className="h-14 bg-white rounded-2xl border border-[#BAD6EB]" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="h-44 bg-white rounded-2xl border border-[#BAD6EB]" />
+            <div className="h-44 bg-white rounded-2xl border border-[#BAD6EB]" />
           </div>
         </main>
       </div>
@@ -142,249 +196,325 @@ export default function OwnerDoctorsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50/60 text-slate-800 font-sans antialiased">
+    <div className="min-h-screen bg-[#F6F6F6] text-[#091F5B] font-sans antialiased">
       <Sidebar />
 
-      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8">
-        {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 pb-6 border-b border-slate-200/80 mb-8">
-          <div className="space-y-1">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 text-xs font-semibold border border-indigo-200/60">
-              <Stethoscope className="w-3.5 h-3.5" />
-              <span>Medical Personnel Directory</span>
-            </div>
-            <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">
-              Doctor Accounts &amp; Specialist Team
+      <main className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        {/* TOP HEADER & ADD DOCTOR DIALOG */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#CBE0F1] pb-5">
+          <div>
+            <span className="text-xs font-medium text-[#475569] block mb-1">
+              Portal Pemilik &nbsp;/&nbsp; Manajemen Dokter
+            </span>
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#091F5B] tracking-tight flex items-center gap-2.5">
+              <Stethoscope className="w-7 h-7 text-[#3B63A8]" />
+              <span>Manajemen Tim Dokter</span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-500">
-              Manage clinical credentials, practice specialties, and attending dentist profiles.
+            <p className="text-sm text-[#475569] mt-1">
+              Kelola profil dokter gigi spesialis serta buat kredensial masuk portal dokter.
             </p>
           </div>
 
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <Dialog open={modalOpen} onOpenChange={setModalOpen}>
             <DialogTrigger asChild>
-              <Button className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-xl text-xs h-11 px-5 shadow-sm shadow-indigo-600/20 inline-flex items-center gap-2 cursor-pointer">
-                <UserPlus className="w-4 h-4" />
-                <span>Register New Doctor</span>
+              <Button className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full gap-2 h-11 px-6 shadow-xs shrink-0">
+                <Plus className="w-4 h-4" />
+                <span>Daftarkan Dokter Baru</span>
               </Button>
             </DialogTrigger>
-
-            <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl p-6 sm:p-8">
+            <DialogContent className="sm:max-w-[540px] max-h-[90vh] overflow-y-auto border-[#BAD6EB] bg-white rounded-2xl">
               <DialogHeader>
-                <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center mb-2">
-                  <UserPlus className="w-5 h-5" />
-                </div>
-                <DialogTitle className="text-xl font-bold text-slate-900">
-                  Doctor Account Registration
+                <DialogTitle className="text-xl font-extrabold text-[#091F5B] flex items-center gap-2">
+                  <Stethoscope className="w-5 h-5 text-[#3B63A8]" />
+                  <span>Daftarkan Dokter Spesialis</span>
                 </DialogTitle>
-                <DialogDescription className="text-xs text-slate-500">
-                  Create credentials for a new attending dental specialist. They will immediately have access to appointments and EMR.
+                <DialogDescription className="text-sm text-[#475569]">
+                  Sistem akan langsung membuatkan akun autentikasi beserta jadwal praktik
+                  default Senin–Sabtu (09:00–17:00 WIB) untuk dokter baru.
                 </DialogDescription>
               </DialogHeader>
 
-              <div className="space-y-4 mt-4">
+              <form onSubmit={handleSubmit} className="space-y-4 py-2">
                 {error && (
-                  <div className="p-3.5 rounded-2xl bg-rose-50 border border-rose-200 text-xs font-medium text-rose-700">
-                    {error}
+                  <div className="p-3 bg-[#FBF0F1] border border-[#E9B3B8] text-[#9E333E] text-xs font-medium rounded-xl flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>{error}</span>
                   </div>
                 )}
 
-                <div className="grid grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">Full Name *</Label>
+                    <Label className="text-xs font-semibold text-[#091F5B]">
+                      Nama Lengkap Dokter *
+                    </Label>
                     <Input
-                      autoComplete="off"
-                      placeholder="Dr. John Doe"
+                      required
+                      placeholder="Contoh: Amanda Wijaya"
                       value={form.full_name}
-                      onChange={(e) => setForm((p) => ({ ...p, full_name: e.target.value }))}
-                      className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
+                      onChange={(e) => setForm({ ...form, full_name: e.target.value })}
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">Username *</Label>
+                    <Label className="text-xs font-semibold text-[#091F5B]">Username *</Label>
                     <Input
-                      autoComplete="off"
-                      placeholder="dr.john"
+                      required
+                      placeholder="drg.amanda"
                       value={form.username}
-                      onChange={(e) => setForm((p) => ({ ...p, username: e.target.value }))}
-                      className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
+                      onChange={(e) => setForm({ ...form, username: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-[#091F5B]">
+                      Alamat Email *
+                    </Label>
+                    <Input
+                      type="email"
+                      required
+                      placeholder="amanda@nielcare.com"
+                      value={form.email}
+                      onChange={(e) => setForm({ ...form, email: e.target.value })}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-[#091F5B]">Nomor Telepon</Label>
+                    <Input
+                      placeholder="+62 812 3456 7890"
+                      value={form.phone}
+                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
                     />
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">Email Address *</Label>
-                  <Input
-                    autoComplete="off"
-                    type="email"
-                    placeholder="dr.john@nielcare.test"
-                    value={form.email}
-                    onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
-                    className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
-                  />
+                  <Label className="text-xs font-semibold text-[#091F5B]">
+                    Kata Sandi Awal *
+                  </Label>
+                  <div className="relative">
+                    <Input
+                      type={showPassword ? "text" : "password"}
+                      required
+                      placeholder="Minimal 6 karakter"
+                      value={form.password}
+                      onChange={(e) => setForm({ ...form, password: e.target.value })}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-[#475569] hover:text-[#091F5B] p-1 cursor-pointer"
+                      aria-label={showPassword ? "Sembunyikan sandi" : "Tampilkan sandi"}
+                    >
+                      {showPassword ? (
+                        <EyeOff className="w-4 h-4" />
+                      ) : (
+                        <Eye className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">Phone / WhatsApp</Label>
-                  <Input
-                    autoComplete="off"
-                    placeholder="08123456789"
-                    value={form.phone}
-                    onChange={(e) => setForm((p) => ({ ...p, phone: e.target.value }))}
-                    className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">Dental Specialization *</Label>
-                  <Select
-                    value={form.specialization}
-                    onValueChange={(v) => setForm((p) => ({ ...p, specialization: v }))}
-                  >
-                    <SelectTrigger className="w-full rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20">
-                      <SelectValue placeholder="Select Specialization" />
-                    </SelectTrigger>
-                    <SelectContent className="rounded-2xl">
-                      {SPECIALIZATIONS.map((spec) => (
-                        <SelectItem key={spec.id} value={spec.id} className="text-xs">
-                          {spec.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-slate-700">Bio &amp; Clinical Focus</Label>
-                  <Textarea
-                    placeholder="Focus on aesthetic restorations, teeth scaling, orthodontic braces..."
-                    value={form.bio}
-                    onChange={(e) => setForm((p) => ({ ...p, bio: e.target.value }))}
-                    rows={2}
-                    className="rounded-xl border-slate-200 text-xs resize-none focus:ring-2 focus:ring-indigo-500/20"
-                  />
-                </div>
-
-                <div className="grid grid-cols-2 gap-3.5">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">Experience (Yrs)</Label>
+                    <Label className="text-xs font-semibold text-[#091F5B]">Spesialisasi *</Label>
+                    <Select
+                      value={form.specialization}
+                      onValueChange={(val) => setForm({ ...form, specialization: val })}
+                    >
+                      <SelectTrigger>
+                        <SelectValue placeholder="Pilih spesialisasi" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SPECIALIZATIONS.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {SPECIALIZATION_LABELS[s] || s}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-xs font-semibold text-[#091F5B]">
+                      Pengalaman (Tahun)
+                    </Label>
                     <Input
                       type="number"
                       min="0"
+                      max="60"
                       value={form.years_experience}
-                      onChange={(e) => {
-                        const v = parseInt(e.target.value) || 0;
-                        setForm((p) => ({ ...p, years_experience: Math.max(0, v).toString() }));
-                      }}
-                      className="rounded-xl border-slate-200 text-xs h-10 focus:ring-2 focus:ring-indigo-500/20"
+                      onChange={(e) => setForm({ ...form, years_experience: e.target.value })}
                     />
-                  </div>
-                  <div className="space-y-1.5">
-                    <Label className="text-xs font-semibold text-slate-700">Password *</Label>
-                    <div className="relative">
-                      <Input
-                        type={showPassword ? "text" : "password"}
-                        autoComplete="new-password"
-                        placeholder="••••••••"
-                        value={form.password}
-                        onChange={(e) => setForm((p) => ({ ...p, password: e.target.value }))}
-                        className="rounded-xl border-slate-200 text-xs h-10 pr-14 focus:ring-2 focus:ring-indigo-500/20"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-semibold text-slate-500 hover:text-slate-800"
-                      >
-                        {showPassword ? "Hide" : "Show"}
-                      </button>
-                    </div>
                   </div>
                 </div>
 
-                <Button
-                  onClick={handleCreate}
-                  disabled={
-                    saving ||
-                    !form.full_name ||
-                    !form.email ||
-                    !form.username ||
-                    !form.password ||
-                    !form.specialization
-                  }
-                  className="w-full mt-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs h-11 shadow-sm shadow-indigo-600/20 cursor-pointer"
-                >
-                  {saving ? "Registering Doctor..." : "Create Doctor Account"}
-                </Button>
-              </div>
+                <div className="space-y-1.5">
+                  <Label className="text-xs font-semibold text-[#091F5B]">
+                    Biografi &amp; Latar Belakang Klinis
+                  </Label>
+                  <Textarea
+                    rows={3}
+                    placeholder="Riwayat pendidikan, sertifikasi klinis, dan keahlian utama dokter..."
+                    value={form.bio}
+                    onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                  />
+                </div>
+
+                <DialogFooter className="pt-3 gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setModalOpen(false)}
+                    disabled={saving}
+                    className="rounded-full"
+                  >
+                    Batal
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={
+                      saving ||
+                      !form.full_name ||
+                      !form.email ||
+                      !form.username ||
+                      !form.password ||
+                      !form.specialization
+                    }
+                    className="bg-[#091F5B] hover:bg-[#112B70] text-white font-bold rounded-full px-6 gap-2"
+                  >
+                    {saving && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>{saving ? "Mendaftarkan..." : "Simpan Akun Dokter"}</span>
+                  </Button>
+                </DialogFooter>
+              </form>
             </DialogContent>
           </Dialog>
         </div>
 
-        {/* Doctors Grid (Soft Radii & Squircle Cards) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {doctors.map((d) => {
-            const specData = SPECIALIZATIONS.find((s) => s.id === d.specialization);
-            const title = specData?.title ? `, ${specData.title}` : "";
+        {/* SUCCESS MESSAGE */}
+        {successMsg && (
+          <div className="p-4 bg-[#EDF4FB] border border-[#BAD6EB] rounded-2xl flex items-center gap-3 text-sm text-[#091F5B] shadow-2xs">
+            <CheckCircle2 className="w-5 h-5 text-[#3B63A8] shrink-0" />
+            <span className="font-semibold">{successMsg}</span>
+          </div>
+        )}
 
-            return (
-              <div
-                key={d.id}
-                className="bg-white rounded-3xl p-6 sm:p-7 border border-slate-200/70 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 flex flex-col justify-between"
+        {/* FILTER & SEARCH BAR */}
+        <div className="bg-white border border-[#BAD6EB] rounded-2xl p-4 shadow-2xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-[#475569] absolute left-3.5 top-1/2 -translate-y-1/2" />
+            <Input
+              placeholder="Cari nama dokter, username, email, atau spesialisasi..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="pl-10"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              size="sm"
+              variant={selectedSpecFilter === "ALL" ? "default" : "outline"}
+              onClick={() => setSelectedSpecFilter("ALL")}
+              className="rounded-full h-9 text-xs"
+            >
+              Semua ({doctors.length})
+            </Button>
+            {SPECIALIZATIONS.filter((sp) =>
+              doctors.some((d) => d.specialization === sp)
+            ).map((sp) => (
+              <Button
+                key={sp}
+                type="button"
+                size="sm"
+                variant={selectedSpecFilter === sp ? "default" : "outline"}
+                onClick={() => setSelectedSpecFilter(sp)}
+                className="rounded-full h-9 text-xs"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-3 mb-4">
-                    <div className="flex items-center gap-3.5">
-                      <Avatar className="h-13 w-13 border-2 border-slate-100 ring-2 ring-indigo-50">
-                        <AvatarFallback className="bg-indigo-50 text-indigo-700 font-bold text-base">
-                          {d.user ? getInitials(d.user.full_name) : "DR"}
-                        </AvatarFallback>
-                      </Avatar>
-                      <div>
-                        <h3 className="font-bold text-slate-900 text-base leading-snug">
-                          {d.user?.full_name?.startsWith("dr") ? "" : "drg. "}
-                          {d.user?.full_name}
-                          {title}
+                {SPECIALIZATION_LABELS[sp] || sp}
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {/* DOCTORS GRID */}
+        {filteredDoctors.length === 0 ? (
+          <div className="bg-white border border-[#BAD6EB] rounded-3xl p-12 text-center shadow-2xs">
+            <Stethoscope className="w-10 h-10 text-[#6F96D1] mx-auto mb-3" />
+            <h2 className="text-lg font-bold text-[#091F5B]">
+              Tidak ada dokter yang cocok
+            </h2>
+            <p className="text-sm text-[#475569] mt-1">
+              Sesuaikan kata kunci pencarian atau daftarkan dokter baru untuk mulai praktik.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {filteredDoctors.map((doc) => (
+              <Card
+                key={doc.id}
+                className="border-[#BAD6EB] shadow-2xs hover:shadow-md transition-all bg-white rounded-2xl overflow-hidden"
+              >
+                <CardContent className="p-6">
+                  <div className="flex items-start gap-4">
+                    <Avatar className="h-14 w-14 border border-[#BAD6EB] bg-[#EDF4FB] shrink-0">
+                      <AvatarFallback className="bg-[#EDF4FB] text-[#091F5B] font-extrabold text-base">
+                        {getInitials(doc.user?.full_name || "DR")}
+                      </AvatarFallback>
+                    </Avatar>
+
+                    <div className="flex-1 min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h3 className="text-lg font-extrabold text-[#091F5B] truncate">
+                          drg. {doc.user?.full_name}
                         </h3>
-                        <span className="inline-block mt-1 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-0.5 rounded-full border border-indigo-200/60">
-                          {d.specialization}
+                        <Badge
+                          variant={doc.user?.is_active !== false ? "approved" : "secondary"}
+                          className="text-[11px] shrink-0"
+                        >
+                          {doc.user?.is_active !== false ? "Aktif Praktik" : "Nonaktif"}
+                        </Badge>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 mt-1.5">
+                        <Badge variant="default" className="text-[11px]">
+                          {SPECIALIZATION_LABELS[doc.specialization] || doc.specialization}
+                        </Badge>
+                        <span className="text-xs font-medium text-[#475569] flex items-center gap-1 tabular-nums">
+                          <Award className="w-3.5 h-3.5 text-[#3B63A8]" />
+                          {doc.years_experience} Tahun Pengalaman
                         </span>
                       </div>
+
+                      {doc.bio && (
+                        <p className="text-xs text-[#475569] mt-3 line-clamp-2 leading-relaxed">
+                          {doc.bio}
+                        </p>
+                      )}
+
+                      <div className="mt-4 pt-3 border-t border-[#CBE0F1] flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-[#475569]">
+                        <div className="flex items-center gap-1.5">
+                          <Mail className="w-3.5 h-3.5 text-[#3B63A8]" />
+                          <span>{doc.user?.email}</span>
+                        </div>
+                        {doc.user?.phone && (
+                          <div className="flex items-center gap-1.5 tabular-nums">
+                            <Phone className="w-3.5 h-3.5 text-[#3B63A8]" />
+                            <span>{doc.user.phone}</span>
+                          </div>
+                        )}
+                        <div className="flex items-center gap-1.5 font-mono text-[11px] text-[#3B63A8] font-semibold">
+                          <span>@{doc.user?.username}</span>
+                        </div>
+                      </div>
                     </div>
-
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200/60">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      Active Practice
-                    </span>
                   </div>
-
-                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed mb-5">
-                    {d.bio || "Certified dental practitioner at NielCare Dental Clinic."}
-                  </p>
-                </div>
-
-                <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-                  <div className="flex items-center gap-3">
-                    <span className="inline-flex items-center gap-1.5 font-semibold text-slate-700">
-                      <Award className="w-3.5 h-3.5 text-indigo-600" />
-                      {d.years_experience} Years Exp
-                    </span>
-                    <span className="inline-flex items-center gap-1.5 text-slate-400">
-                      <Mail className="w-3.5 h-3.5" />
-                      {d.user?.email}
-                    </span>
-                  </div>
-
-                  {d.user?.phone && (
-                    <span className="inline-flex items-center gap-1.5 text-slate-600 font-mono font-medium">
-                      <Phone className="w-3.5 h-3.5 text-slate-400" />
-                      {d.user.phone}
-                    </span>
-                  )}
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        )}
       </main>
     </div>
   );
