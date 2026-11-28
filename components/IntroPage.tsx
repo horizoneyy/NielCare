@@ -194,7 +194,14 @@ export default function IntroPage() {
             .fromTo(
               heroToothRef.current,
               { opacity: 0, scale: 0.9, y: 26 },
-              { opacity: 1, scale: 1, y: 0, duration: 1.0, ease: "power3.out" },
+              {
+                opacity: 1,
+                scale: 1,
+                y: 0,
+                duration: 1.0,
+                ease: "power3.out",
+                clearProps: "transform",
+              },
               "-=0.65"
             );
         }
@@ -730,7 +737,7 @@ export default function IntroPage() {
 
             <div
               ref={heroToothRef}
-              className="lg:col-span-6 flex items-center justify-center lg:justify-end select-none"
+              className="lg:col-span-6 flex items-center justify-center lg:justify-end select-none tooth-stage"
             >
               <div className="relative w-full max-w-[380px] sm:max-w-[430px] flex items-center justify-center animate-tooth-orbit">
                 <Image
@@ -739,7 +746,7 @@ export default function IntroPage() {
                   width={436}
                   height={420}
                   priority
-                  className="w-full h-auto max-h-[420px] object-contain drop-shadow-[0_18px_28px_rgba(9,31,91,0.16)]"
+                  className="w-full h-auto max-h-[420px] object-contain drop-shadow-[0_22px_32px_rgba(9,31,91,0.18)]"
                 />
               </div>
             </div>

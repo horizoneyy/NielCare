@@ -103,19 +103,6 @@
     animation: float 6s ease-in-out infinite;
   }
 
-  .animate-tooth-orbit {
-    animation: toothOrbit3d 7.5s ease-in-out infinite;
-    transform-style: preserve-3d;
-    will-change: transform;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .animate-float,
-    .animate-tooth-orbit {
-      animation: none;
-    }
-  }
-
   .animate-fade-in {
     animation: fadeIn 0.45s cubic-bezier(0.16, 1, 0.3, 1);
   }
@@ -140,25 +127,47 @@
   }
 }
 
+.tooth-stage {
+  perspective: 900px;
+  transform-style: preserve-3d;
+}
+
+.animate-tooth-orbit {
+  animation: toothOrbit3d 5s ease-in-out infinite;
+  transform-style: preserve-3d;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float {
+    animation: none;
+  }
+
+  .animate-tooth-orbit {
+    animation: toothOrbit3d 9s ease-in-out infinite;
+  }
+}
+
 @keyframes toothOrbit3d {
   0% {
-    transform: perspective(1100px) translateY(0px) rotateY(-22deg) rotateX(3deg) rotateZ(-2.5deg);
+    transform: translateY(0px) rotateY(-30deg) rotateX(5deg) rotateZ(-5deg) scale(1);
   }
 
   25% {
-    transform: perspective(1100px) translateY(-10px) rotateY(0deg) rotateX(-2deg) rotateZ(0deg);
+    transform: translateY(-14px) rotateY(0deg) rotateX(-3deg) rotateZ(0deg) scale(1.03);
   }
 
   50% {
-    transform: perspective(1100px) translateY(-4px) rotateY(22deg) rotateX(3deg) rotateZ(2.5deg);
+    transform: translateY(-2px) rotateY(30deg) rotateX(5deg) rotateZ(5deg) scale(1);
   }
 
   75% {
-    transform: perspective(1100px) translateY(-12px) rotateY(0deg) rotateX(-3deg) rotateZ(0deg);
+    transform: translateY(-16px) rotateY(0deg) rotateX(-4deg) rotateZ(0deg) scale(1.03);
   }
 
   100% {
-    transform: perspective(1100px) translateY(0px) rotateY(-22deg) rotateX(3deg) rotateZ(-2.5deg);
+    transform: translateY(0px) rotateY(-30deg) rotateX(5deg) rotateZ(-5deg) scale(1);
   }
 }
 
